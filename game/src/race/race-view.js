@@ -1,0 +1,122 @@
+// Shows a race: puts models, items, crates and effects where the race says they are, and draws the frame.
+import * as THREE from 'three';
+import { spinTurn } from '../driving/kart-state.js';
+import { RaceEffects } from '../effects/race-effects.js';
+import { FieldScene } from '../fields/field-scene.js';
+import { ThingsView } from '../items/looks/things-view.js';
+import { RACER_COLOURS } from '../mowers/handling-cards.js';
+import { MowerModel } from '../mowers/mower-model.js';
+import { CourseEdge, buntingRun } from '../scenery/course-edge.js';
+import { FinishArch } from '../scenery/finish-arch.js';
+import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
+import { SeedCrates } from '../scenery/seed-crates.js';
+import { plantTrees } from '../scenery/trees.js';
+import { clamp } from '../maths/scalars.js';
+
+export class RaceView {
+  constructor(renderer, race, detail = 'high') {
+    this.race = race;
+    const { field } = race;
+    this.view = new FieldScene(renderer, field, race.cutMap, RACER_COLOURS, detail);
+    const { scene } = this.view;
+    this.models = race.karts.map((kart) => {
+      const model = new MowerModel(kart.mower);
+      scene.add(model.root);
+      return model;
+    });
+    this.edge = new CourseEdge(field);
+    this.arch = new FinishArch(field);
+    this.crates = new SeedCrates(race.crates);
+    this.landmark = placeLandmark(field);
+    this.trees = plantTrees(field, field.plan.seed ?? 1);
+    scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees);
+    if (this.landmark) scene.add(this.landmark);
+    for (const mesh of startBunting(field)) scene.add(mesh);
+    this.effects = new RaceEffects(this.view, field.crop);
+    this.things = new ThingsView(this.effects);
+    scene.add(this.things.group);
+    this.time = 0;
+  }
+
+  get scene() { return this.view.scene; }
+
+  /** Moves everything on by `dt` seconds. `lead` is the kart the camera follows. */
+  advance(dt, camera, lead, { duck = true } = {}) {
+    this.time += dt;
+    const { race, view } = this;
+    race.karts.forEach((kart, i) => this.poseKart(kart, this.models[i], i, camera, dt));
+    if (duck && lead) view.shared.uDuck.value.set(camera.position.x, camera.position.z, lead.x, lead.z);
+    else view.shared.uDuck.value.set(0, 0, 0, 0);
+    this.crates.update(this.time, dt);
+    this.things.update(race, this.time, dt);
+    this.arch.update(this.time);
+    const until = -race.clock;
+    this.arch.setLights(until > 2.4 ? 1 : until > 1.6 ? 2 : until > 0 ? 3 : 0, race.clock >= 0 && race.clock < 3);
+    this.landmark?.userData.update?.(this.time);
+    this.effects.step(camera.position, this.time, dt, innerHeight);
+  }
+
+  poseKart(kart, model, i, camera, dt) {
+    const { land } = this.race.field;
+    const { root } = model;
+    root.position.set(kart.x, kart.y, kart.z);
+    const slope = land.slopeAt(kart.x, kart.z, 0.9);
+    const visual = kart.heading - spinTurn(kart) * (i % 2 ? 1 : -1) - kart.drift.side * 0.3 * Math.min(1, kart.drift.charge * 4 + 0.2);
+    kart.shownHeading ??= visual;
+    root.rotation.set(0, 0, 0);
+    TILT.set(-slope.x, 1, -slope.z).normalize();
+    if (!kart.grounded) TILT.lerp(UP, 0.5).normalize();
+    root.quaternion.setFromUnitVectors(UP, TILT);
+    root.rotateY(visual);
+    root.updateMatrixWorld();
+    const hidden = Math.hypot(kart.x - camera.position.x, kart.z - camera.position.z) > 260;
+    root.visible = !hidden;
+    const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 2.5, 0, 1) : 0;
+    model.pose({
+      steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,
+      rough: Math.min(1, Math.abs(kart.speed) / 12) * (0.35 + kart.tall * 0.65), push: kart.push, cheer: kart.place === 1 || kart.finished ? cheer : 0, idle: this.race.phase === 'ready',
+    }, dt);
+    const wide = kart.wide > 0 ? 1.75 : 1;
+    const { group } = model.kit.deck;
+    model.deckWide = (model.deckWide ?? 1) + (wide - (model.deckWide ?? 1)) * Math.min(1, dt * 7);
+    model.deckRest ??= group.scale.x;
+    group.scale.x = model.deckRest * model.deckWide;
+    this.view.shared.uMowers.value[i].set(kart.x + Math.sin(kart.heading) * 0.5, kart.z + Math.cos(kart.heading) * 0.5, kart.mower.handling.deck / 2, kart.grounded ? 1 : 0.3);
+    this.effects.follow(kart, model, camera.position, dt);
+  }
+
+  hear(events) {
+    for (const event of events) this.effects.hear(event);
+  }
+
+  prepare(camera, focus) {
+    this.edge.update(camera);
+    this.view.update(camera, focus, this.time);
+  }
+
+  dispose() {
+    this.view.dispose();
+    for (const model of this.models) model.dispose();
+  }
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const TILT = new THREE.Vector3();
+
+// Bunting along both sides of the starting straight, high enough to show over the crop.
+function startBunting(field) {
+  const { path, land, corridor } = field;
+  const meshes = [];
+  for (const side of [-1, 1]) {
+    const run = [];
+    for (let m = -52; m <= 26; m++) {
+      const i = (m + path.count) % path.count;
+      const x = path.x[i] - path.dz[i] * side * (corridor.halfWidth + 0.1);
+      const z = path.z[i] + path.dx[i] * side * (corridor.halfWidth + 0.1);
+      if (corridor.distanceToEdge(x, z) < -0.6) continue;
+      run.push({ x, z, y: land.heightAt(x, z) });
+    }
+    if (run.length > 6) meshes.push(...buntingRun(run, 2.7, 6));
+  }
+  return meshes;
+}

@@ -1,0 +1,61 @@
+// Painted boards on posts that say what the ground is worth: a cut lane and its speed, standing grass and its speed.
+import * as THREE from 'three';
+import { fieldBench, paintedTexture } from './field-bench.js';
+
+export class LaneTags {
+  constructor() {
+    this.group = new THREE.Group();
+    this.tags = [];
+  }
+
+  /** tag: {x, y, z, title, line, colour, high, scale}. */
+  stand(tag) {
+    const post = fieldBench();
+    const high = tag.high ?? 2.4;
+    post.rod('whitewash', [0, 0, 0], [0, high, 0], 0.045, 10);
+    const root = post.weld();
+    const board = tagBoard(tag);
+    board.position.y = high + 0.34;
+    root.add(board);
+    root.position.set(tag.x, tag.y, tag.z);
+    root.scale.setScalar(tag.scale ?? 1);
+    this.group.add(root);
+    this.tags.push(root);
+  }
+
+  clear() {
+    this.group.clear();
+    this.tags = [];
+  }
+
+  face(camera) {
+    for (const root of this.tags) root.rotation.y = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z);
+  }
+}
+
+function tagBoard({ title, line, colour }) {
+  const width = 620;
+  const height = 196;
+  const map = paintedTexture(width, height, (pen, w, h) => {
+    pen.fillStyle = '#fffaf0';
+    pen.fillRect(0, 0, w, h);
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, w, h * 0.5);
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillStyle = '#ffffff';
+    pen.font = `${h * 0.4}px Slab, serif`;
+    pen.fillText(title, w / 2, h * 0.27, w * 0.93);
+    pen.fillStyle = '#1d2a12';
+    pen.font = `700 ${h * 0.4}px Barlow, sans-serif`;
+    pen.fillText(line, w / 2, h * 0.765, w * 0.93);
+    pen.strokeStyle = '#1d2a12';
+    pen.lineWidth = 8;
+    pen.strokeRect(4, 4, w - 8, h - 8);
+  });
+  const face = new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.22 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#7a5534', roughness: 0.9 });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6 * (height / width), 0.07), [wood, wood, wood, wood, face, wood]);
+  board.castShadow = true;
+  return board;
+}

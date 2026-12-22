@@ -1,0 +1,160 @@
+// Round summer trees and bushes: a crown of many small leaf clumps, lit as one soft shape.
+import * as THREE from 'three';
+import { FIELD_SIZE, countryHeight } from '../fields/land.js';
+import { makeRandom } from '../maths/random.js';
+
+const KINDS = {
+  oak: { trunk: 1.7, blobs: 8, spread: 1.9, crown: 1.75, tall: 1.0, leaf: 0.42, clumps: 74, colour: ['#2f5a1b', '#7fa838'] },
+  poplar: { trunk: 1.0, blobs: 7, spread: 0.35, crown: 0.95, tall: 5.6, leaf: 0.36, clumps: 66, colour: ['#35601f', '#8fae44'] },
+  bush: { trunk: 0.1, blobs: 5, spread: 0.9, crown: 0.95, tall: 0.35, leaf: 0.32, clumps: 60, colour: ['#2e5a1c', '#74a034'] },
+};
+
+export function treeGeometry(kindName, seed, thin = 1) {
+  const kind = KINDS[kindName];
+  const random = makeRandom(seed);
+  const position = [];
+  const normal = [];
+  const color = [];
+  const index = [];
+  const dark = new THREE.Color(kind.colour[0]);
+  const light = new THREE.Color(kind.colour[1]);
+  const shade = new THREE.Color();
+  const bark = new THREE.Color('#5a4632');
+  const put = (p, n, c) => { position.push(p.x, p.y, p.z); normal.push(n.x, n.y, n.z); color.push(c.r, c.g, c.b); return position.length / 3 - 1; };
+
+  const trunkTop = kind.trunk + kind.tall * 0.4 + 0.5;
+  for (let ring = 0; ring <= 3; ring++) for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2;
+    const r = 0.27 * (1 - ring * 0.18) * (ring === 0 ? 1.35 : 1);
+    const n = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    put(new THREE.Vector3(n.x * r, (ring / 3) * trunkTop - 0.2, n.z * r), n, bark);
+  }
+  for (let ring = 0; ring < 3; ring++) for (let k = 0; k < 7; k++) {
+    const a = ring * 7 + k;
+    const b = ring * 7 + ((k + 1) % 7);
+    index.push(a, a + 7, b, b, a + 7, b + 7);
+  }
+
+  const middle = new THREE.Vector3(0, kind.trunk + kind.crown * 0.7 + kind.tall * 0.5, 0);
+  const blobs = [];
+  for (let i = 0; i < kind.blobs; i++) {
+    const a = i * 2.4 + random() * 0.6;
+    const t = i / Math.max(1, kind.blobs - 1);
+    const out = kind.spread * (i === 0 ? 0 : 0.55 + random() * 0.45) * (kind.tall > 2 ? 1 : 1 - t * 0.35);
+    blobs.push({ at: new THREE.Vector3(Math.cos(a) * out, kind.trunk + kind.crown * 0.55 + kind.tall * t + (kind.tall > 2 ? 0 : random() * 0.7), Math.sin(a) * out), r: kind.crown * (0.62 + random() * 0.36) * (kind.tall > 2 ? 1 - t * 0.55 : 1) });
+  }
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const whole = new THREE.Vector3();
+  const u = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  for (const blob of blobs) {
+    const clumps = Math.round(kind.clumps * thin);
+    for (let i = 0; i < clumps; i++) {
+      const y = 1 - (2 * (i + 0.5)) / clumps;
+      const ring = Math.sqrt(1 - y * y);
+      const a = i * 2.39996 + random() * 0.4;
+      n.set(Math.cos(a) * ring, y, Math.sin(a) * ring);
+      const deep = 0.84 + random() * 0.24;
+      p.copy(blob.at).addScaledVector(n, blob.r * deep);
+      whole.copy(p).sub(middle).normalize().multiplyScalar(0.55).addScaledVector(n, 0.6).normalize();
+      u.set(random() - 0.5, random() - 0.5, random() - 0.5).cross(n).normalize();
+      v.crossVectors(n, u).addScaledVector(n, (random() - 0.5) * 0.9).normalize();
+      const size = kind.leaf * (0.75 + random() * 0.6) / Math.sqrt(thin);
+      const high = THREE.MathUtils.clamp((p.y - middle.y) / (kind.crown + kind.tall) + 0.5, 0, 1);
+      shade.copy(dark).lerp(light, high * 0.75 + (deep - 0.84) * 1.0 + (random() - 0.5) * 0.24);
+      const first = put(corner.copy(p).addScaledVector(u, size).addScaledVector(v, -size * 0.25), whole, shade);
+      put(corner.copy(p).addScaledVector(u, size * 0.2).addScaledVector(v, size), whole, shade);
+      put(corner.copy(p).addScaledVector(u, -size).addScaledVector(v, size * 0.3), whole, shade);
+      put(corner.copy(p).addScaledVector(u, -size * 0.3).addScaledVector(v, -size), whole, shade);
+      index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+    // A dark heart so that the sky does not show through the crown.
+    const core = new THREE.IcosahedronGeometry(blob.r * 0.84, 1);
+    const cp = core.getAttribute('position');
+    shade.copy(dark).multiplyScalar(0.7);
+    for (let i = 0; i < cp.count; i += 3) {
+      const ids = [0, 1, 2].map((k) => {
+        corner.fromBufferAttribute(cp, i + k);
+        n.copy(corner).normalize();
+        return put(corner.add(blob.at), n, shade);
+      });
+      index.push(...ids);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** One material for all foliage; both faces take the light of the crown they belong to. */
+export function foliageMaterial() {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
+  };
+  return material;
+}
+
+/** Plants the trees of a field: a few near the course and many in the farms beyond. */
+export function plantTrees(field, seed) {
+  const group = new THREE.Group();
+  const random = makeRandom(seed * 53 + 9);
+  const material = foliageMaterial();
+  const { corridor, land, plan } = field;
+  const near = { oak: [], poplar: [], bush: [] };
+  const far = { oak: [], poplar: [], bush: [] };
+  const landmark = plan.landmark?.at ?? [999, 999];
+  const wantNear = plan.trees?.near ?? 46;
+  for (let i = 0; i < wantNear * 8 && near.oak.length + near.poplar.length + near.bush.length < wantNear; i++) {
+    const x = random.range(-155, 155);
+    const z = random.range(-155, 155);
+    if (corridor.distanceToEdge(x, z) < 5.5 || Math.hypot(x - landmark[0], z - landmark[1]) < 15) continue;
+    if ((plan.keepClear ?? []).some((c) => Math.hypot(x - c[0], z - c[1]) < c[2])) continue;
+    const pick = random();
+    const kind = pick < 0.45 ? 'oak' : pick < 0.55 ? 'poplar' : 'bush';
+    near[kind].push([x, land.heightAt(x, z), z, random.range(0.9, 1.5) * (kind === 'bush' ? 0.9 : 1.15), random() * 6.28]);
+  }
+  for (let i = 0; i < (plan.trees?.far ?? 520); i++) {
+    // Along hedge lines and in small copses, denser near the field.
+    const a = random() * Math.PI * 2;
+    const r = 175 + random() ** 1.7 * 1300;
+    const cx = Math.cos(a) * r;
+    const cz = Math.sin(a) * r;
+    const group = random() < 0.4 ? random.whole(3, 7) : 1;
+    for (let k = 0; k < group; k++) {
+      const x = cx + random.range(-1, 1) * 15 * (group > 1 ? 1 : 0);
+      const z = cz + random.range(-1, 1) * 15 * (group > 1 ? 1 : 0);
+      if (Math.abs(x) < FIELD_SIZE / 2 + 4 && Math.abs(z) < FIELD_SIZE / 2 + 4) continue;
+      const kind = random() < 0.7 ? 'oak' : random() < 0.4 ? 'poplar' : 'bush';
+      far[kind].push([x, countryHeight(plan.land, x, z) - 0.3, z, random.range(1.1, 2.1) * (1 + r / 2600), random() * 6.28]);
+    }
+  }
+  const lay = (spots, geometry, casts) => {
+    if (!spots.length) return;
+    const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
+    const place = new THREE.Object3D();
+    const tone = new THREE.Color();
+    spots.forEach(([x, y, z, s, turn], i) => {
+      place.position.set(x, y, z);
+      place.scale.set(s, s * (0.9 + (i % 5) * 0.06), s);
+      place.rotation.y = turn;
+      place.updateMatrix();
+      mesh.setMatrixAt(i, place.matrix);
+      mesh.setColorAt(i, tone.setRGB(0.86 + (i % 7) * 0.05, 0.9 + (i % 4) * 0.05, 0.84 + (i % 3) * 0.07));
+    });
+    mesh.castShadow = casts;
+    mesh.receiveShadow = casts;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  };
+  for (const kind of Object.keys(KINDS)) {
+    lay(near[kind], treeGeometry(kind, 5 + kind.length), true);
+    lay(far[kind], treeGeometry(kind, 8 + kind.length, 0.34), false);
+  }
+  return group;
+}

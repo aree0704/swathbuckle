@@ -1,0 +1,6 @@
+out/
+out2/
+ref/
+.work/
+.makefun-*
+node_modules/

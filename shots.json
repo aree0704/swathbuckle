@@ -1,0 +1,6 @@
+[
+  { "name": "1-cut-your-own-road.jpg", "query": "?shot=cover&seed=1" },
+  { "name": "2-starting-grid.jpg", "query": "?shot=grid&seed=1" },
+  { "name": "3-first-across-the-line.jpg", "query": "?shot=finish&seed=1" },
+  { "name": "4-the-field-you-drew.jpg", "query": "?shot=above&seed=1" }
+]

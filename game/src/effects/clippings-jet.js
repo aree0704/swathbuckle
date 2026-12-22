@@ -1,0 +1,71 @@
+// What a deck throws out: a fan of clippings that grows with how much is cut, and a jet when the bag bursts.
+import * as THREE from 'three';
+import { DRIFT_LEVELS } from '../driving/drift.js';
+
+const at = new THREE.Vector3();
+const way = new THREE.Vector3();
+
+export class ClippingsJet {
+  constructor(leaves, crop, random) {
+    this.leaves = leaves;
+    this.random = random;
+    this.owed = new Map();
+    this.fresh = [crop.lawnLight, crop.lawnDark, crop.mid, crop.tip, crop.lawnLight].map((c) => new THREE.Color(c));
+    this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
+    this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
+  }
+
+  /** Emits for one mower; `chute` and `bag` are points in the mower's own space. */
+  emit(kart, model, dt, thin = 1) {
+    const drifting = kart.drift.side !== 0;
+    const rate = (Math.min(34, kart.freshRate) * (drifting ? 95 : 34) + (drifting ? 60 : 0)) * thin;
+    let owed = (this.owed.get(kart) ?? 0) + rate * dt;
+    const { random } = this;
+    const kit = model.kit;
+    const chute = kit.deck.chuteAt;
+    const side = drifting ? -kart.drift.side : Math.sign(chute[0]) || (random() < 0.5 ? -1 : 1);
+    for (; owed >= 1; owed--) {
+      const throwSide = drifting && random() < 0.25 ? -side : side;
+      at.set(throwSide * -Math.abs(chute[0] || 0.7) * (drifting ? 0.95 : 1), 0.16 + random() * 0.14, kit.deck.at[2] + (random() - 0.6) * 0.7);
+      if (!drifting) at.x = chute[0] || (random() - 0.5) * 1.2;
+      model.root.localToWorld(at);
+      // A fan, not a cloud: everything leaves along one arc, fast pieces high and far, slow ones low.
+      const fan = random();
+      const out = (2.4 + fan * (drifting ? 5.6 : 3.2)) * (0.9 + random() * 0.2);
+      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5) * (1 - fan * 0.25), 0.45 + fan * 0.75, -0.55 - random() * 0.5).transformDirection(model.root.matrixWorld).multiplyScalar(out);
+      const petal = this.petals.length && random() < 0.05;
+      const colour = petal ? this.petals[Math.floor(random() * this.petals.length)] : this.fresh[Math.floor(random() * this.fresh.length)];
+      this.leaves.throw({
+        x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.86, vy: Math.abs(way.y) + 0.8 + random() * 0.9, vz: way.z + kart.vz * 0.86,
+        size: petal ? 0.11 : 0.13 + random() ** 1.6 * 0.27, slim: petal ? 0.9 : 0.2 + random() * 0.2, colour, life: 0.6 + random() * 0.6, drag: 1.1, floor: kart.y + 0.04,
+      });
+    }
+    this.owed.set(kart, owed);
+    if (kart.drift.level > 0) this.sparks(kart, model, dt, thin);
+    if (kart.bursting) this.burst(kart, model, dt, thin);
+  }
+
+  sparks(kart, model, dt, thin) {
+    const { random } = this;
+    const colour = this.charged[kart.drift.level - 1];
+    const count = Math.round((kart.drift.level === 2 ? 190 : 110) * dt * thin + random());
+    for (let i = 0; i < count; i++) {
+      const wheel = model.kit.backWheels[i % 2];
+      at.set(wheel[0] * 1.1, 0.06, wheel[2] - 0.2);
+      model.root.localToWorld(at);
+      this.leaves.throw({ x: at.x, y: at.y, z: at.z, vx: kart.vx * 0.5 + (random() - 0.5) * 4.5, vy: 1 + random() * 3.6, vz: kart.vz * 0.5 + (random() - 0.5) * 4.5, size: 0.07 + random() * 0.11, slim: 0.24, colour, glow: 5, life: 0.2 + random() * 0.3, drag: 0.6, floor: kart.y });
+    }
+  }
+
+  burst(kart, model, dt, thin) {
+    const { random } = this;
+    const [bx, by, bz] = model.kit.bag.at;
+    const count = Math.round(520 * dt * thin + random());
+    for (let i = 0; i < count; i++) {
+      at.set(bx + (random() - 0.5) * 0.7, by - 0.1 - random() * 0.35, bz - 0.35);
+      model.root.localToWorld(at);
+      way.set((random() - 0.5) * 0.5, 0.1 + random() * 0.34, -1).transformDirection(model.root.matrixWorld).multiplyScalar(9 + random() * 8);
+      this.leaves.throw({ x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.72, vy: way.y + 0.7, vz: way.z + kart.vz * 0.72, size: 0.1 + random() * 0.18, slim: 0.16 + random() * 0.12, colour: this.fresh[Math.floor(random() * 3)], life: 0.5 + random() * 0.5, drag: 1.9, floor: kart.y + 0.04 });
+    }
+  }
+}

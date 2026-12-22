@@ -1,0 +1,85 @@
+// Puts a machine together and moves its parts: wheels, tie rods, blades, bag, springs and driver.
+import * as THREE from 'three';
+import { clamp, ease } from '../maths/scalars.js';
+import { makeDriver, reachFor } from './parts/driver.js';
+import { makePennant } from './parts/fittings.js';
+
+export class MowerModel {
+  constructor(mower) {
+    this.mower = mower;
+    this.root = new THREE.Group();
+    this.sprung = new THREE.Group();
+    this.root.add(this.sprung);
+    const kit = mower.build();
+    this.kit = kit;
+    this.sprung.add(kit.body);
+    this.wheels = kit.wheels.map((spec) => this.fitWheel(spec));
+    if (kit.deck) {
+      kit.deck.group.position.set(...kit.deck.at);
+      if (kit.deck.scale) kit.deck.group.scale.setScalar(kit.deck.scale);
+      this.root.add(kit.deck.group);
+    }
+    for (const extra of kit.spinners ?? []) this.sprung.add(extra.object);
+    if (kit.steering) this.sprung.add(kit.steering.group);
+    kit.bag.group.position.set(...kit.bag.at);
+    if (kit.bag.turn) kit.bag.group.rotation.y = kit.bag.turn;
+    this.sprung.add(kit.bag.group);
+    const seat = kit.driverAt;
+    const grip = kit.steering ? kit.steering.hands : kit.hands;
+    this.driver = makeDriver(mower.look, { ...grip, x: grip.x - seat[0], y: grip.y - seat[1], z: grip.z - seat[2] });
+    this.driver.group.position.set(...seat);
+    this.sprung.add(this.driver.group);
+    this.pennant = makePennant(mower.colour, kit.pennantHeight ?? 1.2);
+    this.pennant.position.set(...kit.pennantAt);
+    this.sprung.add(this.pennant);
+    this.lean = 0;
+    this.pitch = 0;
+    this.spin = 0;
+    this.shake = 0;
+  }
+
+  fitWheel(spec) {
+    const holder = new THREE.Group();
+    holder.position.set(...spec.at);
+    holder.add(spec.object);
+    this.root.add(holder);
+    return { ...spec, holder, radius: spec.object.userData.radius };
+  }
+
+  /** state: {steer, speed, side (drift slip, -1..1), fill, time, rough, cheer}. */
+  pose(state, dt) {
+    const { kit } = this;
+    const turn = clamp(state.steer, -1, 1);
+    for (const wheel of this.wheels) {
+      wheel.object.rotation.x += (state.speed / wheel.radius) * dt * (wheel.still ? 0 : 1);
+      if (wheel.steer) wheel.holder.rotation.y = -turn * 0.48;
+    }
+    this.spin += dt * (state.idle ? 6 : 42);
+    for (const blade of kit.deck?.blades ?? []) blade.rotation.y = this.spin;
+    if (kit.deck?.drum) kit.deck.drum.rotation.x += dt * (4 + state.speed * 1.9);
+    for (const extra of kit.spinners ?? []) extra.object.rotation[extra.axis ?? 'z'] += dt * extra.rate * (extra.withSpeed ? state.speed : 1);
+    if (kit.steering) kit.steering.wheel.rotation.y = -turn * 1.5;
+    kit.bag.group.userData.setFill(state.fill);
+
+    // The body rolls out of the bend; the driver leans into it.
+    this.lean = ease(this.lean, -(state.side * 0.085 + turn * Math.min(1, state.speed / 14) * 0.05), 9, dt);
+    this.pitch = ease(this.pitch, -(state.push ?? 0) * 0.05, 7, dt);
+    const jitter = state.rough ?? 0;
+    this.sprung.rotation.z = this.lean + Math.sin(state.time * 31) * 0.008 * jitter;
+    this.sprung.rotation.x = this.pitch + Math.sin(state.time * 37 + 1) * 0.007 * jitter;
+    this.sprung.position.y = Math.abs(Math.sin(state.time * 27)) * 0.018 * jitter + Math.sin(state.time * 60) * 0.0016;
+    kit.bag.group.rotation.x = Math.sin(state.time * 13) * 0.02 * (0.3 + jitter);
+
+    const { driver } = this;
+    driver.torso.rotation.z = -this.lean * 2.9 + turn * 0.1;
+    driver.torso.rotation.x = 0.1 + this.pitch * 1.5 - (state.push ?? 0) * 0.12;
+    driver.head.rotation.y = -turn * 0.42 + (state.look ?? 0);
+    driver.head.rotation.z = this.lean * 1.2;
+    reachFor(driver, -turn * 0.75, state.cheer ?? 0);
+    this.pennant.userData.flutter(state.time, state.speed);
+  }
+
+  dispose() {
+    this.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+  }
+}

@@ -1,0 +1,153 @@
+// The ground: striped cut lanes, straw under the standing crop, pasture outside, a patchwork of farms beyond.
+// Far from the camera the same mesh lifts to the height of the crop, so lanes stay dug in across the whole valley.
+import { CROP_UNIFORMS_GLSL } from '../grass/crop-glsl.js';
+
+export const GROUND_VERTEX = /* glsl */ `
+#include <common>
+#include <shadowmap_pars_vertex>
+${CROP_UNIFORMS_GLSL}
+uniform vec2 uCanopy;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+varying float vLift;
+void main() {
+  vec3 world = position;
+  float lift = 0.0;
+#ifdef IN_FIELD
+  float away = distance(cameraPosition.xz, world.xz);
+  lift = smoothstep(uCanopy.x, uCanopy.y, away) * uCropHeight * 0.86 * standing(world.xz);
+#endif
+  world.y += lift;
+  vLift = lift;
+  vWorld = world;
+  vNormalW = normal;
+  vec4 worldPosition = vec4(world, 1.0);
+  vec3 transformedNormal = normalize((viewMatrix * vec4(normal, 0.0)).xyz);
+  #include <shadowmap_vertex>
+  gl_Position = projectionMatrix * viewMatrix * worldPosition;
+}
+`;
+
+export const GROUND_FRAGMENT = /* glsl */ `
+#include <common>
+#include <packing>
+#include <bsdfs>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+${CROP_UNIFORMS_GLSL}
+uniform vec3 uBase;
+uniform vec3 uMid;
+uniform vec3 uTip;
+uniform vec3 uFlowerTint;
+uniform float uFlowerShare;
+uniform vec3 uLawnDark;
+uniform vec3 uLawnLight;
+uniform vec3 uPasture;
+uniform vec3 uPastureDry;
+uniform vec3 uFarms[6];
+uniform vec4 uCarpet[8];
+uniform vec3 uCarpetColor[8];
+uniform vec4 uStartLine;
+uniform vec2 uStartWay;
+uniform vec2 uCanopy;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+varying float vLift;
+
+vec3 pastureAt(vec2 xz, float away) {
+  float broad = fbm(xz * 0.035);
+  float fine = valueNoise(xz * 1.7) * 0.6 + valueNoise(xz * 5.3) * 0.4;
+  vec3 c = mix(uPasture, uPastureDry, smoothstep(0.35, 0.75, broad));
+  return c * (0.8 + 0.36 * mix(fine, 0.5, smoothstep(40.0, 160.0, away)));
+}
+
+// Farms beyond the wall: cells of crop, plough and pasture with dark hedges between them.
+vec3 farmsAt(vec2 xz, float away) {
+  vec2 warped = xz + vec2(valueNoise(xz * 0.006), valueNoise(xz * 0.006 + 40.0)) * 70.0;
+  vec2 cell = warped / vec2(118.0, 92.0);
+  vec2 id = floor(cell);
+  vec2 f = fract(cell);
+  if (hash21(id + 3.0) > 0.55) { f.x = fract(f.x * 2.0); id += vec2(0.37, 0.0) * step(0.5, fract(cell.x)); }
+  float pick = hash21(id * 1.7 + 11.0) * 6.0;
+  vec3 c = uFarms[int(pick)];
+  float turn = hash21(id + 70.0) * 3.14;
+  float row = sin(dot(xz, vec2(cos(turn), sin(turn))) * 1.1);
+  c *= 0.93 + 0.1 * row * (1.0 - smoothstep(200.0, 700.0, away));
+  c *= 0.85 + 0.3 * fbm(xz * 0.03);
+  float border = min(min(f.x, 1.0 - f.x) * 100.0, min(f.y, 1.0 - f.y) * 92.0);
+  float hedge = 1.0 - smoothstep(1.3, 3.4, border + (valueNoise(xz * 0.4) - 0.5) * 2.4);
+  return mix(c, vec3(0.022, 0.05, 0.014), hedge * 0.9);
+}
+
+void main() {
+  vec2 xz = vWorld.xz;
+  float away = distance(cameraPosition, vWorld);
+  vec3 n = normalize(vNormalW);
+  float shadow = 1.0;
+  float occlude = 1.0;
+  vec3 color;
+#ifdef IN_FIELD
+  vec2 uv = fieldUV(xz);
+  vec4 soft = textureLod(uCut, uv, 0.0);
+  vec4 cell = texelFetch(uCut, ivec2(uv * 1024.0), 0);
+  float edge = textureLod(uLand, uv, 0.0).a;
+  float h = soft.r;
+  float grain = hash21(floor(xz * 38.0)) * 0.5 + valueNoise(xz * 11.0) * 0.5;
+  float grainAmount = 1.0 - smoothstep(12.0, 70.0, away);
+  if (edge < -0.05) {
+    float stripe = mix(cell.a, soft.a, smoothstep(30.0, 90.0, away));
+    float passes = min(cell.b * 255.0, 4.0);
+    float strength = 0.55 + passes * 0.15;
+    float light = 0.5 + (smoothstep(0.3, 0.62, stripe) - 0.5) * strength;
+    vec3 lawn = mix(uLawnDark, uLawnLight, light);
+    lawn *= 0.86 + 0.3 * mix(0.5, grain, grainAmount) + 0.12 * (valueNoise(xz * 0.8) - 0.5);
+    int who = int(cell.g * 255.0 + 0.5);
+    if (who > 0 && who < 9) {
+      float l = dot(lawn, vec3(0.3, 0.6, 0.1));
+      // Faint underfoot, clearer across the valley, where the lanes are read as a drawing.
+      lawn = mix(lawn, uOwnerColor[who] * (0.35 + l * 1.6), uOwnerTint * mix(0.45, 1.3, smoothstep(25.0, 120.0, away)));
+    }
+    float tuft = fbm(xz * vec2(0.9, 1.3));
+    float fine = valueNoise(xz * 3.1) * 0.55 + valueNoise(xz * 7.7) * 0.45;
+    vec3 crop = mix(uMid, uTip, 0.25 + 0.75 * fine);
+    crop *= 0.62 + 0.62 * tuft;
+    crop = mix(crop, uFlowerTint, uFlowerShare * smoothstep(0.52, 0.7, valueNoise(xz * 1.9 + 7.0) * 0.6 + valueNoise(xz * 0.21) * 0.4));
+    vec3 under = mix(uBase, uMid, 0.3) * 0.42;
+    crop = mix(under, crop, smoothstep(uCanopy.x, uCanopy.y, away));
+    float stands = smoothstep(0.35, 0.65, h);
+    color = mix(lawn, crop, stands);
+    if (stands > 0.5) n = normalize(n + vec3(fine - 0.5, 0.0, tuft - 0.5) * 0.8);
+    shadow = sunOverCrop(xz, vLift + 0.02);
+    float walls = standing(xz + vec2(0.9, 0.0)) + standing(xz - vec2(0.9, 0.0)) + standing(xz + vec2(0.0, 0.9)) + standing(xz - vec2(0.0, 0.9));
+    occlude = 1.0 - 0.14 * walls * (1.0 - stands);
+    // Chequered start line, painted on the short grass.
+    vec2 rel = xz - uStartLine.xy;
+    float along = dot(rel, uStartWay);
+    float side = dot(rel, vec2(-uStartWay.y, uStartWay.x));
+    if (abs(along) < 1.5 && h < 0.3) {
+      float check = mod(floor((along + 1.5) / 0.75) + floor(side / 0.75), 2.0);
+      color = mix(color, mix(vec3(0.03), vec3(0.82, 0.8, 0.74), check), 0.86 * smoothstep(0.1, 0.45, 0.35 + grain));
+    }
+  } else {
+    color = pastureAt(xz, away);
+    for (int i = 0; i < 8; i++) {
+      if (uCarpet[i].z <= 0.0) continue;
+      float reach = distance(xz, uCarpet[i].xy) / uCarpet[i].z + (valueNoise(xz * 0.11) - 0.5) * 0.7;
+      float bloom = (1.0 - smoothstep(0.72, 1.0, reach)) * smoothstep(0.25, 0.6, valueNoise(xz * 1.4) * 0.6 + valueNoise(xz * 4.7) * 0.4);
+      color = mix(color, uCarpetColor[i] * (0.75 + 0.4 * grain), bloom * mix(0.45, 0.92, smoothstep(20.0, 60.0, away)));
+    }
+    float rut = smoothstep(0.9, 0.2, edge);
+    color = mix(color, uPastureDry * 0.6, rut * 0.45);
+    shadow = sunOverCrop(xz, 0.05);
+  }
+  float join = smoothstep(156.0, 160.0, max(abs(xz.x), abs(xz.y)));
+  if (join > 0.0) color = mix(color, farmsAt(xz, away), join);
+#else
+  color = farmsAt(xz, away);
+#endif
+  float facing = clamp(dot(n, uSunDir) * 1.15 + 0.12, 0.0, 1.2);
+  vec3 lit = color * (uSkyLight * occlude * (0.72 + 0.28 * n.y) + uBounce * 0.3 + uSunColor * facing * shadow * getShadowMask());
+  gl_FragColor = vec4(hazed(lit, vWorld, cameraPosition), 1.0);
+}
+`;
