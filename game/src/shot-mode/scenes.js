@@ -1,6 +1,8 @@
 // Where the camera stands in each of the four pictures, and what is dressed into the scene for it.
+import { ChaseCamera } from '../camera/chase-camera.js';
 import { courseHeading, standBeside } from '../camera/show-camera.js';
 import { BigWord } from '../hud/big-word.js';
+import { ordinal } from '../hud/race-news.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
 import { showDrawing } from '../screens/field-drawing.js';
@@ -62,8 +64,8 @@ export const SCENES = {
     },
     duck: false,
     dress({ race, you, hud }) {
-      const second = race.order[1];
-      new BigWord(hud.root).show('FINISH 1ST', 99, '#ffc62e');
+      const second = race.order.find((kart) => kart !== you);
+      new BigWord(hud.root).show(`FINISH ${ordinal(you.place)}`, 99, '#ffc62e');
       hud.messages.say(`${secondsBetween(you, second).toFixed(2)} s ahead of ${second.mower.name}`, '#fff8e6', 99);
       hud.root.classList.add('at-the-line');
     },
@@ -90,6 +92,18 @@ export const SCENES = {
       camera.updateProjectionMatrix();
     },
     duck: false,
+  },
+
+  chase: {
+    frame(camera, race) {
+      const rig = (race.chaseRig ??= new ChaseCamera(1));
+      rig.eye.aspect = camera.aspect;
+      rig.follow(race.you, race.field.land, 1 / 60);
+      camera.position.copy(rig.eye.position);
+      camera.quaternion.copy(rig.eye.quaternion);
+      camera.fov = rig.eye.fov;
+      camera.updateProjectionMatrix();
+    },
   },
 
   above: {

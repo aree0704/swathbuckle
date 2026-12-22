@@ -9,6 +9,7 @@ import { MowerModel } from '../mowers/mower-model.js';
 import { CourseEdge, buntingRun } from '../scenery/course-edge.js';
 import { FinishArch } from '../scenery/finish-arch.js';
 import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
+import { GapPosts } from '../scenery/gap-posts.js';
 import { layRoundBales } from '../scenery/round-bales.js';
 import { SeedCrates } from '../scenery/seed-crates.js';
 import { plantTrees } from '../scenery/trees.js';
@@ -31,6 +32,8 @@ export class RaceView {
     this.landmark = placeLandmark(field);
     this.trees = plantTrees(field, field.plan.seed ?? 1);
     scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field));
+    this.gapPosts = new GapPosts(field);
+    scene.add(this.gapPosts.group);
     if (this.landmark) scene.add(this.landmark);
     for (const mesh of startBunting(field)) scene.add(mesh);
     this.effects = new RaceEffects(this.view, field.crop);
@@ -45,19 +48,20 @@ export class RaceView {
   advance(dt, camera, lead, { duck = true } = {}) {
     this.time += dt;
     const { race, view } = this;
-    race.karts.forEach((kart, i) => this.poseKart(kart, this.models[i], i, camera, dt));
+    race.karts.forEach((kart, i) => this.poseKart(kart, this.models[i], i, camera, dt, lead));
     if (duck && lead) view.shared.uDuck.value.set(camera.position.x, camera.position.z, lead.x, lead.z);
     else view.shared.uDuck.value.set(0, 0, 0, 0);
     this.crates.update(this.time, dt);
     this.things.update(race, this.time, dt);
     this.arch.update(this.time);
+    this.gapPosts.update(race.gapBook);
     const until = -race.clock;
     this.arch.setLights(until > 2.4 ? 1 : until > 1.6 ? 2 : until > 0 ? 3 : 0, race.clock >= 0 && race.clock < 3);
     this.landmark?.userData.update?.(this.time);
     this.effects.step(camera.position, this.time, dt, innerHeight);
   }
 
-  poseKart(kart, model, i, camera, dt) {
+  poseKart(kart, model, i, camera, dt, lead) {
     const { land } = this.race.field;
     const { root } = model;
     root.position.set(kart.x, kart.y, kart.z);
@@ -70,8 +74,9 @@ export class RaceView {
     root.quaternion.setFromUnitVectors(UP, TILT);
     root.rotateY(visual);
     root.updateMatrixWorld();
-    const hidden = Math.hypot(kart.x - camera.position.x, kart.z - camera.position.z) > 260;
-    root.visible = !hidden;
+    // Too far to see, or so near the lens that it would hide the mower you drive.
+    const away = Math.hypot(kart.x - camera.position.x, kart.z - camera.position.z);
+    root.visible = away < 260 && (kart === lead || away > 2.5);
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 2.5, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,

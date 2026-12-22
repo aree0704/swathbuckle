@@ -1,6 +1,8 @@
 // Mowers against walls and against each other: a shove, a scrape, never a dead stop.
 
 const BODY = 0.95;
+const HALF_LENGTH = 0.62;
+const ENDS = [-1, 1];
 
 export function keepInside(kart, race, dt) {
   const { corridor } = race.field;
@@ -27,17 +29,32 @@ export function keepInside(kart, race, dt) {
   kart.wallTouch = 0.35;
 }
 
+const touch = { nx: 0, nz: 0, d: 0 };
+
+/** A mower is two rounds, bonnet and bag: the pair of rounds that is nearest decides the shove. */
+function closest(a, b) {
+  touch.d = Infinity;
+  const ax = Math.sin(a.heading) * HALF_LENGTH;
+  const az = Math.cos(a.heading) * HALF_LENGTH;
+  const bx = Math.sin(b.heading) * HALF_LENGTH;
+  const bz = Math.cos(b.heading) * HALF_LENGTH;
+  for (const p of ENDS) for (const q of ENDS) {
+    const dx = b.x + bx * q - a.x - ax * p;
+    const dz = b.z + bz * q - a.z - az * p;
+    const d = Math.hypot(dx, dz);
+    if (d < touch.d) { touch.d = d; touch.nx = dx / (d || 1); touch.nz = dz / (d || 1); }
+  }
+  return touch;
+}
+
 export function shoveApart(karts, race) {
   for (let i = 0; i < karts.length; i++) {
     for (let j = i + 1; j < karts.length; j++) {
       const a = karts[i];
       const b = karts[j];
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const d = Math.hypot(dx, dz);
-      if (d >= BODY * 2 || d < 1e-6 || Math.abs(a.y - b.y) > 1.4) continue;
-      const nx = dx / d;
-      const nz = dz / d;
+      if (Math.abs(b.x - a.x) + Math.abs(b.z - a.z) > 6 || Math.abs(a.y - b.y) > 1.4) continue;
+      const { nx, nz, d } = closest(a, b);
+      if (d >= BODY * 2 || d < 1e-6) continue;
       const wa = a.mower.handling.weight;
       const wb = b.mower.handling.weight;
       const share = wb / (wa + wb);

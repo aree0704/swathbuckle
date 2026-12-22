@@ -1,11 +1,11 @@
 // Races 8 mowers on every numbered field without drawing, and keeps only the fields that hold up:
 // everybody finishes, nobody wins by a mile, and a hidden gap was opened and beats the long way once it is cut.
-//   node tools/prove-numbers.mjs [from] [to] [--write]     --write saves the list the game uses
-import { writeFileSync } from 'node:fs';
+//   node tools/prove-numbers.mjs [from] [to]     fails when the game's own list says something else
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { buildField } from '../game/src/fields/build-field.js';
+import { LEFT_OUT } from '../game/src/fields/proven-numbers.js';
 import { makeSeededField } from '../game/src/fields/seeded-field.js';
 import { MOWER_CARDS } from '../game/src/mowers/handling-cards.js';
 import { Race } from '../game/src/race/race.js';
@@ -41,11 +41,12 @@ if (isMainThread) {
   for (const r of results) if (r.why) (reasons[r.why] ??= []).push(r.number);
   console.log(`${good.length} of ${results.length} fields hold up · winners ${Math.min(...good.map((r) => r.time)).toFixed(0)}-${Math.max(...good.map((r) => r.time)).toFixed(0)} s · ${((Date.now() - began) / 1000).toFixed(0)} s of work`);
   console.log(JSON.stringify(reasons).slice(0, 900));
-  if (args.includes('--write')) {
-    const lines = [];
-    for (let i = 0; i < good.length; i += 25) lines.push(`  ${good.slice(i, i + 25).map((r) => r.number).join(', ')},`);
-    writeFileSync(fileURLToPath(new URL('../game/src/fields/proven-numbers.js', import.meta.url)), `// Written by tools/prove-numbers.mjs: 8 mowers raced each of these to the finish and opened a gap that pays.\nexport const PROVEN_NUMBERS = [\n${lines.join('\n')}\n];\n`);
-  }
+  // The game leaves these out: does its list still say the same?
+  const failed = results.filter((r) => r.why).map((r) => r.number);
+  const expected = LEFT_OUT.filter((n) => n >= from && n <= to);
+  const same = failed.join() === expected.join();
+  console.log(same ? 'the list in the game is right' : `LEFT_OUT should be: ${failed.join(', ')}`);
+  process.exitCode = same ? 0 : 1;
 } else {
   const { from, to, hand, hands } = workerData;
   const list = [];

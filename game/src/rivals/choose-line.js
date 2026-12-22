@@ -40,8 +40,10 @@ function trafficCost(kart, race, lane) {
   for (const other of race.karts) {
     if (other === kart) continue;
     const ahead = other.travel - kart.travel;
-    if (ahead < -1 || ahead > 13) continue;
+    if (ahead < -3 || ahead > 13) continue;
     const off = Math.abs(race.sideOf(other) - lane);
+    // Wheel to wheel there is room for one: somebody has to cut a line of their own.
+    if (ahead < 3.2 && off < 2.6) { cost += (1 - off / 2.6) * 0.34; continue; }
     if (off < 2.3) cost += (1 - off / 2.3) * (kart.speed > other.speed + 0.5 ? 0.42 : 0.12) * (1 - ahead / 18);
   }
   return cost;

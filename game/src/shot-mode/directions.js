@@ -81,6 +81,16 @@ export const DIRECTIONS = {
     limit: 60,
   },
 
+  // What you see while driving, on the way to the first hidden gap: ?shot=chase&field=<id or number>.
+  chase: {
+    field: 'long-acre',
+    you: 'nell',
+    grid: ['quick', 'reel', 'unit', 'lady', 'nell', 'duke', 'puffin', 'damson'],
+    until: (race) => race.you.travel > race.field.gaps[0].leave * race.field.path.count - 62,
+    stop: (race) => race.you.travel > race.field.gaps[0].leave * race.field.path.count - 20,
+    limit: 400,
+  },
+
   // Everybody is home, and the field is a drawing of the whole race.
   above: {
     field: 'long-acre',
