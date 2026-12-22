@@ -1,5 +1,6 @@
 // Opens the game: makes the renderer, loads the two fonts, then starts the title screen or takes a screenshot.
 import * as THREE from 'three';
+import { Game } from './play/game.js';
 import { showTurntable } from './shot-mode/turntable.js';
 import { takeShot } from './shot-mode/take-shot.js';
 
@@ -23,6 +24,12 @@ async function start() {
     showTurntable(renderer, query);
     window.__shotReady = true;
   } else if (shot) await takeShot(renderer, query);
+  else {
+    const game = new Game(renderer);
+    window.swathbuckle = game;
+    await game.start();
+    window.__playReady = true;
+  }
 }
 
 start();

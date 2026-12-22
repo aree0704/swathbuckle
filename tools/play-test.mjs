@@ -1,0 +1,138 @@
+// Plays the real game in a headless browser: presses its keys, walks its menus, finishes a race, watches for errors.
+//   node tools/play-test.mjs [menus|race|trial|cup] [--size 1280x800] [--look]
+// --look saves what it saw as .work/look/play-<step>.jpg (768 wide).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openBrowser } from './browser.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const args = process.argv.slice(2);
+const sizeAt = args.indexOf('--size');
+const [width, height] = (sizeAt < 0 ? '1280x800' : args.splice(sizeAt, 2)[1]).split('x').map(Number);
+const looking = args.includes('--look');
+const part = args.find((a) => !a.startsWith('--')) ?? 'menus';
+mkdirSync(join(root, '.work/look'), { recursive: true });
+
+const browser = await openBrowser({ width, height });
+const page = await browser.newPage(width, height);
+const say = (...words) => console.log(...words);
+const look = async (name) => {
+  if (!looking) return;
+  await page.evaluate('swathbuckle.session.frame(1 / 60)');
+  const image = await page.capture({ quality: 60, scale: 768 / width });
+  writeFileSync(join(root, '.work/look', `play-${name}.jpg`), image);
+};
+const tap = async (code) => { await page.press(code); await page.press(code, code, false); };
+const click = (act, value = '') => page.evaluate(`document.querySelector('[data-do="${act}"]${value ? `[data-with="${value}"]` : ''}').click()`);
+const heading = () => page.evaluate("(document.querySelector('.page h2, .page h1')?.textContent ?? '').slice(0, 60)");
+const settle = () => page.waitFor('!window.swathbuckle.busy && window.swathbuckle.session', 40000);
+
+// Hands your mower to a relief driver and runs the race without drawing, in slices so that the page stays alive.
+const runRace = async () => {
+  await page.evaluate(`(async () => {
+    const { session } = window.swathbuckle;
+    const { makeRivalDriver } = await import('/src/rivals/rival-driver.js');
+    session.race.you.driver = makeRivalDriver(session.race.you.mower, 5, 'hard');
+    session.paused = true;
+    for (let i = 0; i < 16000 && !session.race.you.finished; i++) session.stepOnce();
+    for (let i = 0; i < 240; i++) session.stepOnce();
+    session.paused = false;
+    session.sinceFinish = 3.7;
+    session.frame(0.02);
+  })()`);
+  await page.waitFor("document.querySelector('.page.results')", 40000);
+};
+
+const PARTS = {
+  async menus() {
+    await look('title');
+    say('title:', await heading());
+    for (const [act, name] of [['how', 'how'], ['options', 'options'], ['race', 'fields'], ['cup', 'cups']]) {
+      await click(act);
+      say(`${name}:`, await heading());
+      await look(name);
+      await click('back');
+    }
+    await click('race');
+    await tap('ArrowRight');
+    await click('pick', 'long-acre');
+    say('mowers:', await heading());
+    await look('mowers');
+  },
+  async race() {
+    await click('race');
+    await click('pick', 'long-acre');
+    await click('pick', 'nell');
+    await settle();
+    say('started:', await page.evaluate('JSON.stringify({ phase: swathbuckle.session.race.phase, karts: swathbuckle.session.race.karts.length, grid: swathbuckle.session.race.you.gridPlace })'));
+    await page.evaluate('for (let i = 0; i < 230; i++) swathbuckle.session.stepOnce()');
+    await page.press('KeyW');
+    await page.evaluate('for (let i = 0; i < 200; i++) swathbuckle.session.stepOnce()');
+    say('after W:', await page.evaluate('Math.round(swathbuckle.session.race.you.speed * 3.6) + " km/h, bag " + swathbuckle.session.race.you.bag.toFixed(2)'));
+    await page.evaluate('for (let i = 0; i < 90; i++) { swathbuckle.session.stepOnce(); swathbuckle.session.chase.follow(swathbuckle.session.race.you, swathbuckle.session.field.land, 1 / 60); }');
+    await look('driving');
+    await page.press('KeyW', 'KeyW', false);
+    await tap('Escape');
+    say('paused:', await heading());
+    await look('pause');
+    await tap('Escape');
+    say('resumed:', await page.evaluate('!swathbuckle.session.paused'));
+    await runRace();
+    say('result:', await heading(), '|', await page.evaluate("document.querySelector('.results p').textContent"));
+    await look('results');
+    await click('home');
+    await settle();
+    say('home:', await heading());
+  },
+  async trial() {
+    for (const run of [1, 2]) {
+      if (run === 1) { await click('trial'); await click('pick', 'long-acre'); await click('pick', 'reel'); } else await click('again');
+      await settle();
+      say(`run ${run}: already cut ${await page.evaluate('((swathbuckle.session.openedByGhost ?? 0) * 100).toFixed(1)')}%`);
+      if (run === 2) {
+        await page.evaluate('for (let i = 0; i < 420; i++) swathbuckle.session.stepOnce()');
+        await look('ghost');
+      }
+      await runRace();
+      say(`run ${run} time:`, await heading());
+      await look('trial');
+    }
+  },
+  async cup() {
+    await click('cup');
+    await page.evaluate("document.querySelector('.card.cup').click()");
+    await click('pick', 'damson');
+    for (let round = 1; round <= 4; round++) {
+      await settle();
+      say(`round ${round}:`, await page.evaluate('swathbuckle.session.plan.name'));
+      await runRace();
+      say(' ', await heading());
+      await click('next');
+      if (round === 4) await look('cup');
+      if (round < 4) await click('next');
+    }
+    say('cup:', await heading());
+  },
+};
+
+let failed = false;
+try {
+  await page.go(`${browser.origin}/index.html`);
+  if (!await page.waitFor('window.__playReady === true', 60000)) { failed = true; say('the title never came up'); } else {
+    // Software drawing is slow, so frames are drawn only when somebody looks.
+    await page.evaluate("swathbuckle.still = true; swathbuckle.saved.options.detail = 'low'");
+    await PARTS[part]();
+  }
+} catch (error) {
+  failed = true;
+  say('stopped:', String(error).slice(0, 400));
+} finally {
+  const problems = [...new Set(page.problems)].slice(0, 6);
+  const outside = page.requests?.filter((url) => !url.startsWith(browser.origin) && !/^(data|blob):/.test(url)) ?? [];
+  if (problems.length) { failed = true; say('problems:', problems.join('\n').slice(0, 1600)); }
+  if (outside.length) { failed = true; say('outside requests:', outside.slice(0, 4).join(' ')); }
+  say(failed ? 'FAILED' : `ok: ${part}, no page errors, no outside requests`);
+  await browser.close();
+}
+process.exitCode = failed ? 1 : 0;

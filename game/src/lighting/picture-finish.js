@@ -102,7 +102,13 @@ export class PictureFinish {
     this.renderer.render(this.scene, this.camera);
   }
 
-  render(scene, camera, rush = 0) {
+  dispose() {
+    for (const t of [this.picture, ...this.targets]) t?.dispose();
+    this.quad.geometry.dispose();
+  }
+
+  /** Draws the scene and finishes it, onto the canvas or into `to`. */
+  render(scene, camera, rush = 0, to = null) {
     const { renderer, targets } = this;
     renderer.setRenderTarget(this.picture);
     renderer.render(scene, camera);
@@ -119,7 +125,7 @@ export class PictureFinish {
     }
     this.finish.uniforms.uGlow.value = last.texture;
     this.finish.uniforms.uRush.value = rush;
-    this.run(this.finish, this.picture, null);
+    this.run(this.finish, this.picture, to);
     renderer.shadowMap.autoUpdate = true;
   }
 }

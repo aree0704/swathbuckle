@@ -8,6 +8,9 @@ export function groundSpeed(crop, tall, passes) {
   return mix(road, crop.tall, clamp(tall, 0, 1)) * KMH;
 }
 
+/** Nobody has mown a hidden gap for years: until it is cut, its growth is thicker than the field's. */
+export const thicketDrag = (tall) => mix(1, 0.7, clamp(tall, 0, 1));
+
 /** What stands just ahead of the deck, felt at three points across it. */
 export function feelGround(cutMap, kart, reach = 1.5) {
   const sin = Math.sin(kart.heading);

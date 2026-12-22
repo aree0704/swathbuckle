@@ -2,7 +2,7 @@
 import { approach, clamp, ease } from '../maths/scalars.js';
 import { spendBag } from '../bag/clippings-bag.js';
 import { stepDrift } from './drift.js';
-import { feelGround, groundSpeed } from './top-speed.js';
+import { feelGround, groundSpeed, thicketDrag } from './top-speed.js';
 
 const GRAVITY = 17;
 
@@ -24,6 +24,7 @@ export function driveKart(kart, race, dt) {
   spendBag(kart, input, race, dt);
   const helped = kart.wide > 0 ? 0 : kart.tall * (h.tallHelp ? 0.9 : 1);
   let top = groundSpeed(crop, helped, kart.passes) * h.speed * (kart.pace ?? 1);
+  if (kart.tall > 0.05 && race.field.corridor.inGapOnly(kart.x, kart.z)) top *= thicketDrag(helped);
   if (kart.boosting) top *= 1.4 * (h.boost ?? 1);
   if (kart.bump > 0) top *= 0.55;
 
@@ -51,7 +52,7 @@ export function driveKart(kart, race, dt) {
   const wet = kart.wet > 0 ? 0.24 : 1;
   const hold = (kart.drift.side ? 2.7 : 8.5) * h.grip * crop.grip * wet * (kart.grounded ? 1 : 0.06);
   across *= Math.exp(-hold * dt);
-  if (kart.drift.side) forward += Math.abs(across) * 0.55 * dt;
+  if (kart.drift.side) forward += Math.abs(across) * 1.7 * dt;
   if (kart.spin > 0) { forward *= Math.exp(-1.7 * dt); across *= Math.exp(-3 * dt); }
   kart.slip = ease(kart.slip, clamp(across / 7, -1, 1), 12, dt);
 

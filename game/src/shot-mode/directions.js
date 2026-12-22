@@ -5,7 +5,7 @@ import { Race } from '../race/race.js';
 import { makeRivalDriver } from '../rivals/rival-driver.js';
 import { direct } from './directed-driver.js';
 
-const COVER_AT = -54;
+const COVER_AT = -84;
 const metresTo = (race, laps, metres) => laps * race.field.path.count + metres - race.you.travel;
 
 export const DIRECTIONS = {
@@ -13,26 +13,77 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { duke: [8.5, 1.5], lady: [7, 6.6], quick: [24, 2], unit: [-14, 2], damson: [-20, 0], reel: [-26, 2], puffin: [-32, 1] },
+    marks: { duke: [8.5, 1.5], lady: [13, 5.2], quick: [26, 2], unit: [-14, 2], damson: [-20, 0], reel: [-26, 2], puffin: [-32, 1] },
     cue(kart, race) {
       const left = metresTo(race, 2, COVER_AT);
-      if (left > 420) return null;
+      // On lap 1 most of the field takes one line down this straight: the lane you see is theirs.
+      const first = metresTo(race, 1, COVER_AT);
+      if (first < 190 && first > -110) return { side: { duke: 2.5, lady: 5.4, puffin: 0.3, damson: -0.9, reel: 3.2, unit: 0.6 }[kart.mower.id] ?? 1.5 };
+      if (left > 420) return kart === race.you ? { take: (input) => { input.item = input.item && left > 560; } } : null;
+      if (left > 185 && kart === race.you) return { side: -2.6, take: (input) => { input.item = false; } };
       if (kart !== race.you) {
         const [gap, side] = this.marks[kart.mower.id];
         const outside = Math.abs(side) > 5;
         return { lead: race.you, gap: outside && left < 45 ? gap + 12 : gap, side: outside && left > 32 ? 2 : side };
       }
-      if (left > 21) return { side: left > 70 ? 2.6 : 0.4, take: (input) => { input.boost = false; input.hop = false; input.item = false; } };
-      return { side: -7, take: (input) => { input.hop = true; input.steer = left > 9 ? -0.95 : 0.1; input.boost = false; input.item = false; } };
+      if (left > 15) return { side: 1.5, take: (input) => { input.boost = false; input.hop = false; input.item = false; } };
+      return { side: -7, take: (input) => { input.hop = true; input.steer = race.sideOf(kart) > -1.6 ? -0.95 : 1; input.boost = false; input.item = false; } };
     },
     until: (race) => metresTo(race, 2, COVER_AT) < 34,
-    stop: (race) => race.sideOf(race.you) < -3.1 && race.you.freshRate > 8,
+    // The picture waits until the slide has been throwing fresh clippings for most of a second.
+    stop(race) {
+      if (race.you.freshRate > 7 && race.you.drift.side && race.sideOf(race.you) < -3) race.throwing = (race.throwing ?? 0) + 1;
+      return race.throwing > 14 || (race.throwing > 3 && race.sideOf(race.you) < -5.2);
+    },
     limit: 240,
+  },
+
+  // Three lamps lit, engines running, not one blade cut.
+  grid: {
+    field: 'long-acre',
+    you: 'nell',
+    grid: ['quick', 'reel', 'unit', 'lady', 'damson', 'puffin', 'nell', 'duke'],
+    until: (race) => race.clock > -2.4,
+    stop: (race) => race.clock > -0.9,
+    limit: 240,
+  },
+
+  // The last hundred metres: a bale dropped for the mower on your tail, and the line.
+  finish: {
+    field: 'long-acre',
+    you: 'nell',
+    grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
+    marks: { quick: [-8, 3.4], duke: [-17, -2.5], reel: [-24, 4.5], lady: [-31, 0], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
+    cue(kart, race) {
+      const left = metresTo(race, 3, 3);
+      if (left > 330) return null;
+      if (kart !== race.you) {
+        const [gap, side] = this.marks[kart.mower.id];
+        return { lead: race.you, gap, side };
+      }
+      if (left < 60 && !race.baleGiven) { race.baleGiven = true; kart.item = 'hayBale'; kart.itemWait = 0; }
+      // The bag goes in one long burst down the hill, and its last breath is kept for the line.
+      return { side: left > 26 ? 3.4 : -1.4, take: (input) => { input.item = left < 24 && left > 20; input.hop = false; input.boost = left > 110 || left < 7; } };
+    },
+    until: (race) => metresTo(race, 3, 3) < 62,
+    stop: (race) => metresTo(race, 3, 3) <= 0,
+    limit: 400,
+  },
+
+  // Everybody is home, and the field is a drawing of the whole race.
+  above: {
+    field: 'long-acre',
+    you: 'nell',
+    grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
+    cue: (kart, race) => (race.you.finished ? null : DIRECTIONS.finish.cue(kart, race)),
+    until: (race) => race.phase === 'done' || race.clock > 260,
+    stop: () => true,
+    limit: 2,
   },
 };
 
 /** The race of a picture, run to a second or two before its moment. */
-export function rehearse(name, seed, mowers, fieldId) {
+export function rehearse(name, seed, mowers, fieldId, watch) {
   const plan = DIRECTIONS[name];
   const field = buildField(fieldById(fieldId ?? plan.field));
   const race = new Race(field, plan.grid.map((id) => {
@@ -44,7 +95,8 @@ export function rehearse(name, seed, mowers, fieldId) {
   let guard = 0;
   while (!plan.until(race) && guard++ < 24000) {
     race.step();
-    race.takeEvents();
+    watch?.(race, race.takeEvents());
+    race.events.length = 0;
   }
   return { race, plan, field };
 }

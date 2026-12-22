@@ -19,8 +19,8 @@ export default {
   ramps: [{ at: 0.79, run: 9, height: 1.5, width: 9, side: 3 }],
   gaps: [
     { name: "Badger's Gap", leave: 0.165, join: 0.292, via: [] },
-    { name: 'Top Gate', leave: 0.462, join: 0.585, via: [] },
-    { name: 'Dewpond Cut', leave: 0.735, join: 0.842, via: [] },
+    { name: 'Top Gate', leave: 0.51, join: 0.64, via: [] },
+    { name: 'Dewpond Cut', leave: 0.75, join: 0.88, via: [] },
   ],
   crates: [0.12, 0.31, 0.5, 0.69, 0.957],
   edge: 'wall',

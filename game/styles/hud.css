@@ -45,5 +45,11 @@
 .hud .message { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: calc(var(--u) * 3.6); opacity: 0; transform: translateY(0.4em); transition: 0.16s; -webkit-text-stroke: calc(var(--line) * 1.8) var(--ink); paint-order: stroke fill; }
 .hud .message.on { opacity: 1; transform: none; }
 .hud .footer { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 0.7); text-align: center; font: 700 calc(var(--u) * 1.75)/1 Barlow; color: #fff; letter-spacing: 0.02em; -webkit-text-stroke: calc(var(--line) * 1) var(--ink); paint-order: stroke fill; }
+.hud.at-the-line .big-word { top: 2%; font-size: calc(var(--u) * 9.4); animation: none; }
+.hud.at-the-line .message { top: 15.5%; font-size: calc(var(--u) * 3.1); transition: none; }
+.hud.sweeping .gauges, .hud.sweeping .place { opacity: 0; }
+.big-word { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: calc(var(--u) * 13); line-height: 1; opacity: 0; -webkit-text-stroke: calc(var(--line) * 3.6) var(--ink); paint-order: stroke fill; filter: drop-shadow(0 calc(var(--u) * 0.6) 0 rgba(20, 30, 10, 0.5)); }
+.big-word.on { opacity: 1; animation: slam 0.26s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes slam { from { transform: scale(1.7); opacity: 0; } }
 .hud.warned::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 calc(var(--u) * 9) rgba(255, 60, 20, 0.7); animation: warn 0.2s infinite alternate; }
 @keyframes warn { to { opacity: 0.35; } }

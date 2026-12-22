@@ -70,6 +70,7 @@ function lookForGap(kart, race, mind) {
     if (mind.along >= end - 4) mind.gap = null;
     return;
   }
+  if (mind.keepToCourse) return;
   for (let g = 0; g < gaps.length; g++) {
     const gap = gaps[g];
     const until = Math.round(gap.leave * path.count) - kart.step;

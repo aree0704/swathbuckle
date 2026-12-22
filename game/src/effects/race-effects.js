@@ -48,7 +48,7 @@ export class RaceEffects {
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {
       const side = kart.drift.side ? kart.drift.side : Math.sign(model.kit.deck.chuteAt[0]) || 1;
       const p = model.root.localToWorld(new THREE.Vector3(side * (0.9 + random() * 1.1), 0.35 + random() * 0.6, -0.2 - random() * 1.4));
-      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 0.9, vz: kart.vz * 0.5, size: 0.3 + random() * 0.3, grow: 1.1, colour: POLLEN, alpha: 0.17, life: 0.5 + random() * 0.5 });
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 0.9, vz: kart.vz * 0.5, size: 0.3 + random() * 0.3, grow: 1.1, colour: POLLEN, alpha: 0.09, life: 0.5 + random() * 0.5 });
     }
     if (model.kit.smokeAt && random() < dt * (kart.mower.id === 'lady' ? 14 : 5)) {
       const p = model.root.localToWorld(new THREE.Vector3(...model.kit.smokeAt));

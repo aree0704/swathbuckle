@@ -10,6 +10,7 @@ import { stepHitTimers } from '../items/hits.js';
 import { ITEMS } from '../items/item-list.js';
 import { makeRandom } from '../maths/random.js';
 import { sideOfPath } from '../maths/smooth-path.js';
+import { makeGapBook, watchGaps } from './gap-watch.js';
 import { countLaps } from './laps.js';
 import { sortPlaces } from './places.js';
 
@@ -18,7 +19,7 @@ export const LIGHTS = 3.4;
 
 export class Race {
   /** entries: [{mower, driver}] in grid order; a driver is a function (kart, race, dt) that fills kart.input. */
-  constructor(field, entries, { laps = 3, seed = 1, cutMap = null } = {}) {
+  constructor(field, entries, { laps = 3, seed = 1, cutMap = null, items = true } = {}) {
     this.field = field;
     this.laps = laps;
     this.random = makeRandom(seed * 7919 + 13);
@@ -26,7 +27,8 @@ export class Race {
     if (!cutMap) mowStartingGrid(field, this.cutMap);
     this.karts = entries.map((entry, place) => makeKart(field, entry.mower, place, entry.driver));
     this.order = [...this.karts];
-    this.crates = placeCrates(field);
+    this.crates = items ? placeCrates(field) : [];
+    this.gapBook = makeGapBook(field);
     this.things = [];
     this.events = [];
     this.phase = 'ready';
@@ -55,6 +57,7 @@ export class Race {
       if (this.phase !== 'ready') this.useItem(kart, dt);
       countLaps(kart, this);
     }
+    if (this.ticks % 6 === 0) watchGaps(this);
     stepCrates(this, dt);
     this.things = this.things.filter((thing) => ITEMS[thing.kind].step(thing, this, dt));
     sortPlaces(this);

@@ -5,7 +5,9 @@ import { clamp } from '../maths/scalars.js';
 export function direct(driver, cue) {
   return (kart, race, dt) => {
     // Whoever is inside a gap drives it to the end before taking orders.
-    const order = race.field.corridor.inGapOnly(kart.x, kart.z) || driver.mind.gap ? null : cue(kart, race);
+    const wish = cue(kart, race);
+    const order = race.field.corridor.inGapOnly(kart.x, kart.z) || driver.mind.gap ? wish && !wish.lead && { take: wish.take } : wish;
+    driver.mind.keepToCourse = Boolean(wish?.lead || wish?.side !== undefined);
     if (order?.side !== undefined) {
       driver.mind.think = 1;
       driver.mind.side = order.side;

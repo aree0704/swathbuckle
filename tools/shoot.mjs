@@ -15,6 +15,7 @@ const option = (name, fallback) => {
 const extra = option('--query', '');
 const suffix = option('--as', '');
 const [width, height] = option('--size', '1280x800').split('x').map(Number);
+const crop = option('--crop', '').split(',').filter(Boolean).map(Number);
 const final = args.includes('--final');
 const wanted = args.filter((a) => !a.startsWith('--'));
 const shots = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8'));
@@ -37,7 +38,7 @@ try {
       console.log(`${shot.name}: ${ready ? 'page problems' : 'NOT READY'}`, problems.join('\n').slice(0, 1800));
     }
     const name = shot.name.replace('.jpg', `${suffix}.jpg`);
-    const look = await page.capture({ quality: 62, scale: 768 / width });
+    const look = await page.capture(crop.length ? { quality: 70, clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : { quality: 62, scale: 768 / width });
     writeFileSync(join(root, '.work/look', name), look);
     let full = '';
     if (final && ready) {

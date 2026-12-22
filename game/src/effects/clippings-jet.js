@@ -10,7 +10,7 @@ export class ClippingsJet {
     this.leaves = leaves;
     this.random = random;
     this.owed = new Map();
-    this.fresh = [crop.lawnLight, crop.lawnDark, crop.mid, crop.tip, crop.lawnLight].map((c) => new THREE.Color(c));
+    this.fresh = [crop.lawnLight, crop.lawnDark, crop.mid, crop.tip, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar(i > 2 ? 1.35 : 1.1));
     this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
     this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
   }
@@ -18,26 +18,26 @@ export class ClippingsJet {
   /** Emits for one mower; `chute` and `bag` are points in the mower's own space. */
   emit(kart, model, dt, thin = 1) {
     const drifting = kart.drift.side !== 0;
-    const rate = (Math.min(34, kart.freshRate) * (drifting ? 95 : 34) + (drifting ? 60 : 0)) * thin;
+    const rate = (Math.min(34, kart.freshRate) * (drifting ? 190 : 60) + (drifting ? 60 : 0)) * thin;
     let owed = (this.owed.get(kart) ?? 0) + rate * dt;
     const { random } = this;
     const kit = model.kit;
     const chute = kit.deck.chuteAt;
     const side = drifting ? -kart.drift.side : Math.sign(chute[0]) || (random() < 0.5 ? -1 : 1);
     for (; owed >= 1; owed--) {
-      const throwSide = drifting && random() < 0.25 ? -side : side;
+      const throwSide = drifting && random() < 0.1 ? -side : side;
       at.set(throwSide * -Math.abs(chute[0] || 0.7) * (drifting ? 0.95 : 1), 0.16 + random() * 0.14, kit.deck.at[2] + (random() - 0.6) * 0.7);
       if (!drifting) at.x = chute[0] || (random() - 0.5) * 1.2;
       model.root.localToWorld(at);
       // A fan, not a cloud: everything leaves along one arc, fast pieces high and far, slow ones low.
       const fan = random();
       const out = (2.4 + fan * (drifting ? 5.6 : 3.2)) * (0.9 + random() * 0.2);
-      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5) * (1 - fan * 0.25), 0.45 + fan * 0.75, -0.55 - random() * 0.5).transformDirection(model.root.matrixWorld).multiplyScalar(out);
+      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5), 0.35 + fan * 0.75, (random() - 0.62) * 0.75).transformDirection(model.root.matrixWorld).multiplyScalar(out);
       const petal = this.petals.length && random() < 0.05;
       const colour = petal ? this.petals[Math.floor(random() * this.petals.length)] : this.fresh[Math.floor(random() * this.fresh.length)];
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.86, vy: Math.abs(way.y) + 0.8 + random() * 0.9, vz: way.z + kart.vz * 0.86,
-        size: petal ? 0.11 : 0.13 + random() ** 1.6 * 0.27, slim: petal ? 0.9 : 0.2 + random() * 0.2, colour, life: 0.6 + random() * 0.6, drag: 1.1, floor: kart.y + 0.04,
+        size: petal ? 0.11 : 0.1 + random() ** 2 * 0.2, slim: petal ? 0.9 : 0.22 + random() * 0.2, colour, life: 0.6 + random() * 0.6, drag: 1.1, floor: kart.y + 0.04,
       });
     }
     this.owed.set(kart, owed);
