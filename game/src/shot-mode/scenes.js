@@ -51,7 +51,7 @@ export const SCENES = {
       };
       const { tagAt, tagSide, tagHigh, tint } = tuned(query, { tagAt: 14.5, tagSide: 0.9, tagHigh: 1.7, tint: 0.62 });
       plant(tagAt, tagSide, { title: 'CUT ON LAP 1', line: `ROAD · ${crop.road} KM/H`, colour: '#3f8f1e', high: tagHigh, scale: 1.5 });
-      plant(9.5, 7.6, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.95, scale: 1.5 });
+      plant(10.5, 7.3, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.95, scale: 1.5 });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
