@@ -1,6 +1,7 @@
 // Who drives where in each picture, and when the picture is taken. No drawing here, so tools can rehearse it.
 import { fieldById } from '../fields/all-fields.js';
 import { buildField } from '../fields/build-field.js';
+import { makeSeededField } from '../fields/seeded-field.js';
 import { Race } from '../race/race.js';
 import { makeRivalDriver } from '../rivals/rival-driver.js';
 import { direct } from './directed-driver.js';
@@ -70,6 +71,16 @@ export const DIRECTIONS = {
     limit: 400,
   },
 
+  // A look at any field, half a minute into a race: ?shot=view&field=<id or number>.
+  view: {
+    field: 'long-acre',
+    you: 'nell',
+    grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
+    until: (race) => race.clock > 9,
+    stop: (race) => race.clock > 9.6,
+    limit: 60,
+  },
+
   // Everybody is home, and the field is a drawing of the whole race.
   above: {
     field: 'long-acre',
@@ -85,7 +96,7 @@ export const DIRECTIONS = {
 /** The race of a picture, run to a second or two before its moment. */
 export function rehearse(name, seed, mowers, fieldId, watch) {
   const plan = DIRECTIONS[name];
-  const field = buildField(fieldById(fieldId ?? plan.field));
+  const field = buildField(/^\d+$/.test(fieldId ?? '') ? makeSeededField(Number(fieldId)) : fieldById(fieldId ?? plan.field));
   const race = new Race(field, plan.grid.map((id) => {
     const mower = mowers.find((m) => m.id === id);
     const driver = makeRivalDriver(mower, seed);

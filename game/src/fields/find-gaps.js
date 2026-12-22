@@ -1,10 +1,12 @@
 // Looks for places where a hidden gap would pay: two points of the course much nearer across than round.
 
-const STEP = 0.02;
+const STEP = 0.015;
+// Metres saved: more than this and the gap would be the course.
+const MOST = 46;
 
 /** Returns up to three gaps {name, leave, join, via} that do not overlap, best first in saving. */
-export function chooseGaps(path, halfWidth, random) {
-  const names = shuffle(['Badger Way', 'The Narrows', 'Old Ditch', "Poacher's Cut", 'Hen Gate', 'Long Stile', 'Wet Foot', 'Crow Lane', 'The Keyhole', 'Sly Corner'], random);
+export function chooseGaps(path, halfWidth, random, given) {
+  const names = given ?? shuffle(['Badger Way', 'The Narrows', 'Old Ditch', "Poacher's Cut", 'Hen Gate', 'Long Stile', 'Wet Foot', 'Crow Lane', 'The Keyhole', 'Sly Corner'], random);
   const found = [];
   for (let leave = 0.07; leave < 0.86; leave += STEP) {
     for (let share = 0.07; share < 0.37 && leave + share < 0.95; share += STEP) {
@@ -30,7 +32,7 @@ function measure(path, halfWidth, leave, join) {
   const across = Math.hypot(dx, dz);
   const round = (join - leave) * path.length;
   const saves = round - across;
-  if (across < 34 || across > 135 || saves < 12) return null;
+  if (across < 34 || across > 135 || saves < 12 || saves > MOST) return null;
   // Leave and join without a hairpin: the gap must point roughly the way you are going.
   const leaving = (dx * path.dx[a] + dz * path.dz[a]) / across;
   const joining = (dx * path.dx[b] + dz * path.dz[b]) / across;

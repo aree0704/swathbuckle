@@ -61,6 +61,21 @@ export const SCENES = {
     },
   },
 
+  view: {
+    // From behind the grid, between the way ahead and the landmark.
+    frame(camera, race, query) {
+      const { path, land, plan } = race.field;
+      const { back, up, fov } = tuned(query, { back: 24, up: 6, fov: 58 });
+      const i = path.count - back;
+      const [lx, lz] = plan.landmark?.at ?? [path.x[60], path.z[60]];
+      camera.position.set(path.x[i], land.heightAt(path.x[i], path.z[i]) + up, path.z[i]);
+      camera.lookAt((lx + path.x[70]) / 2, land.heightAt(lx, lz) + 5, (lz + path.z[70]) / 2);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    },
+    duck: false,
+  },
+
   above: {
     frame(camera, race, query) {
       const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: 52, z: 236, y: 156, tx: 46, ty: 2, tz: 4, fov: 50 });

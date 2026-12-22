@@ -26,5 +26,5 @@ export function takesGap(gap, kart, race, mind) {
   const saving = gapSaving(gap, race);
   const left = race.laps - kart.lap;
   // Opening a gap early is an investment: bold drivers pay for it on lap 1.
-  return saving > 0.15 || (left > 0 && saving > -6 && mind.roll() < mind.bold * 0.34);
+  return saving > 0.15 || (left > 0 && saving > -9.5 && mind.roll() < mind.bold * 0.34);
 }

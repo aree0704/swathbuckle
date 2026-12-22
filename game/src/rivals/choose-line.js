@@ -73,7 +73,7 @@ function crateGain(kart, race, lane) {
     if (ahead < -race.field.path.count / 2) ahead += race.field.path.count;
     if (ahead < 3 || ahead > 34) continue;
     const off = Math.abs(crate.side - lane);
-    if (off < 1.6) gain = Math.max(gain, 0.24 * (1 - off / 1.6));
+    if (off < 1.6) gain = Math.max(gain, 0.55 * (1 - off / 1.6));
   }
   return gain;
 }
