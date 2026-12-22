@@ -10,8 +10,6 @@ const EDGES = ['wall', 'hedge', 'fence', 'bunting', 'chalk'];
 const LANDMARKS = ['windmill', 'barn', 'church', 'oak', 'balloon', 'stones', 'silo', 'viaduct', 'watermill', 'lighthouse', 'castle', 'scarecrow'];
 const CARPETS = [['poppy', '#e0301a'], ['lavender', '#8d6be0'], ['buttercup', '#f4d23a'], ['daisy', '#fff6e2'], ['cornflower', '#4a63e6']];
 
-export const todaysNumber = (now = new Date()) => now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
-
 export function makeSeededField(number) {
   const random = makeRandom(number * 9301 + 77);
   const pick = (list) => list[Math.floor(random() * list.length)];
@@ -47,7 +45,8 @@ export function makeSeededField(number) {
     edge: pick(EDGES),
     landmark: { kind: pick(LANDMARKS), at: spare, turn: random() * 6 },
     carpets,
-    sun: { turn: 28 + random() * 26, height: 25 + random() * 14 },
+    // Behind your right shoulder at the start, wherever the start points.
+    sun: { turn: (Math.atan2(-way[0], -way[1]) * 180) / Math.PI + 28 + random() * 24, height: 25 + random() * 12 },
   };
 }
 

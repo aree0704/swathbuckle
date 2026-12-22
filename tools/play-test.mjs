@@ -16,17 +16,18 @@ mkdirSync(join(root, '.work/look'), { recursive: true });
 
 const browser = await openBrowser({ width, height });
 const page = await browser.newPage(width, height);
-const say = (...words) => console.log(...words);
+const began = Date.now();
+const say = (...words) => console.log(`${((Date.now() - began) / 1000).toFixed(0).padStart(3)}s`, ...words);
 const look = async (name) => {
   if (!looking) return;
-  await page.evaluate('swathbuckle.session.frame(1 / 60)');
+  await page.evaluate('swathbuckle.session.undrawn = false; swathbuckle.session.frame(1 / 60); swathbuckle.session.undrawn = true');
   const image = await page.capture({ quality: 60, scale: 768 / width });
   writeFileSync(join(root, '.work/look', `play-${name}.jpg`), image);
 };
 const tap = async (code) => { await page.press(code); await page.press(code, code, false); };
 const click = (act, value = '') => page.evaluate(`document.querySelector('[data-do="${act}"]${value ? `[data-with="${value}"]` : ''}').click()`);
 const heading = () => page.evaluate("(document.querySelector('.page h2, .page h1')?.textContent ?? '').slice(0, 60)");
-const settle = () => page.waitFor('!window.swathbuckle.busy && window.swathbuckle.session', 40000);
+const settle = () => page.waitFor('!window.swathbuckle.busy && Boolean(window.swathbuckle.session)', 40000);
 
 // Hands your mower to a relief driver and runs the race without drawing, in slices so that the page stays alive.
 const runRace = async () => {
@@ -35,13 +36,16 @@ const runRace = async () => {
     const { makeRivalDriver } = await import('/src/rivals/rival-driver.js');
     session.race.you.driver = makeRivalDriver(session.race.you.mower, 5, 'hard');
     session.paused = true;
+    const from = performance.now();
     for (let i = 0; i < 16000 && !session.race.you.finished; i++) session.stepOnce();
     for (let i = 0; i < 240; i++) session.stepOnce();
+    window.simulated = ((performance.now() - from) / 1000).toFixed(1);
     session.paused = false;
     session.sinceFinish = 3.7;
     session.frame(0.02);
   })()`);
   await page.waitFor("document.querySelector('.page.results')", 40000);
+  say(`  the race took ${await page.evaluate('window.simulated')} s to step`);
 };
 
 const PARTS = {
@@ -118,10 +122,11 @@ const PARTS = {
 
 let failed = false;
 try {
-  await page.go(`${browser.origin}/index.html`);
+  await page.go(`${browser.origin}/index.html?still=1`);
   if (!await page.waitFor('window.__playReady === true', 60000)) { failed = true; say('the title never came up'); } else {
     // Software drawing is slow, so frames are drawn only when somebody looks.
-    await page.evaluate("swathbuckle.still = true; swathbuckle.saved.options.detail = 'low'");
+    say('the title is up');
+    await page.evaluate("swathbuckle.saved.options.detail = 'low'");
     await PARTS[part]();
   }
 } catch (error) {

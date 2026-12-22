@@ -4,7 +4,7 @@ import { SoundDesk } from '../audio/sound-desk.js';
 import { VillageBand } from '../audio/village-band.js';
 import { CUPS } from '../fields/cups.js';
 import { FIELDS, fieldById } from '../fields/all-fields.js';
-import { makeSeededField, todaysNumber } from '../fields/seeded-field.js';
+import { LAST_NUMBER, fieldByNumber, todaysField } from '../fields/numbered-fields.js';
 import { Controls } from '../input/controls.js';
 import { PictureFinish } from '../lighting/picture-finish.js';
 import { MOWERS } from '../mowers/all-mowers.js';
@@ -89,6 +89,7 @@ export class Game {
     const { renderer, finish, desk, shots, controls } = this;
     this.session = new RaceSession({ renderer, finish, desk, shots, controls, options: this.saved.options, detail: this.detail, ...setup });
     this.resize();
+    this.session.undrawn = this.still; // the play-test looks only when it wants to
     this.session.frame(0.001);
     this.busy = false;
     cover.className = '';
@@ -111,7 +112,7 @@ export class Game {
       race: () => this.pickField('race', 'Choose a field'),
       cup: () => this.pickCup(),
       trial: () => this.pickField('trial', 'Time trial: choose a field'),
-      daily: () => { const plan = makeSeededField(todaysNumber()); this.pickMower(`Today: ${plan.name}`, (id) => this.race(plan, 'race', id)); },
+      daily: () => { const plan = todaysField(); this.pickMower(`Today: ${plan.name}`, (id) => this.race(plan, 'race', id)); },
       how: () => showHowToPlay({ back: () => this.showHome(), sound }),
       options: () => this.showOptions(() => this.showHome()),
     }, { counts: COUNTS_LINE, sound });
@@ -124,7 +125,7 @@ export class Game {
   pickField(mode, title) {
     const { sound } = this;
     const go = (plan) => this.pickMower(plan.name, (id) => this.race(plan, mode, id));
-    showFields({ fields: FIELDS, best: this.saved.data.best, title, onPick: go, onNumber: (n) => go(makeSeededField(n)), back: () => this.showHome(), sound });
+    showFields({ fields: FIELDS, best: this.saved.data.best, title, onPick: go, lastNumber: LAST_NUMBER, onNumber: (n) => go(fieldByNumber(n)), back: () => this.showHome(), sound });
   }
 
   pickCup() {

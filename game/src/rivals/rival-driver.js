@@ -70,6 +70,8 @@ function lookForGap(kart, race, mind) {
     if (mind.along >= end - 4) mind.gap = null;
     return;
   }
+  // Knocked into a gap it never meant to take: then drive it to its end.
+  if (race.field.corridor.inGapOnly(kart.x, kart.z)) { joinGap(gaps, kart, mind); return; }
   if (mind.keepToCourse) return;
   for (let g = 0; g < gaps.length; g++) {
     const gap = gaps[g];
@@ -81,6 +83,16 @@ function lookForGap(kart, race, mind) {
     if (takesGap(gap, kart, race, mind)) {
       mind.gap = gap;
       mind.along = 0;
+    }
+  }
+}
+
+function joinGap(gaps, kart, mind) {
+  let least = Infinity;
+  for (const gap of gaps) {
+    for (let i = 0; i < gap.path.count; i += 2) {
+      const d = (gap.path.x[i] - kart.x) ** 2 + (gap.path.z[i] - kart.z) ** 2;
+      if (d < least) { least = d; mind.gap = gap; mind.along = i; }
     }
   }
 }

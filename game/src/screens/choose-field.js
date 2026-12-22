@@ -3,7 +3,7 @@ import { CROPS } from '../grass/crops.js';
 import { drawFieldPicture } from './field-picture.js';
 import { button, clockText, showPage } from './page.js';
 
-export function showFields({ fields, best, title, onPick, onNumber, back, sound }) {
+export function showFields({ fields, best, title, onPick, onNumber, lastNumber, back, sound }) {
   const card = (plan, i) => {
     const crop = CROPS[plan.crop];
     const mine = best[plan.id];
@@ -17,7 +17,7 @@ export function showFields({ fields, best, title, onPick, onNumber, back, sound 
     <div class="cards fields">${fields.map(card).join('')}</div>
     <div class="row">${button('back', 'Back')}
       <p class="about"></p>
-      ${onNumber ? `<label>Any number is a field <input type="number" min="1" max="999999" value="${1 + Math.floor(Math.random() * 300)}"></label>${button('number', 'Mow it')}` : ''}
+      ${onNumber ? `<label>Or field number <input type="number" min="1" max="${lastNumber}" value="${1 + Math.floor(Math.random() * lastNumber)}"> of ${lastNumber}</label>${button('number', 'Mow it')}` : ''}
     </div>`, {
     pick: (id) => onPick(fields.find((f) => f.id === id)),
     number: () => onNumber(Math.max(1, Math.floor(Number(page.querySelector('input').value) || 1))),

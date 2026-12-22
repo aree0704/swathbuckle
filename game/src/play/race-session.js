@@ -93,7 +93,7 @@ export class RaceSession {
       }
     }
     const shown = this.paused ? 0 : dt;
-    drawBetween(race.karts, this.owed / STEP, () => this.draw(shown));
+    if (!this.undrawn) drawBetween(race.karts, this.owed / STEP, () => this.draw(shown));
     if (!this.paused && race.you?.finished) {
       this.sinceFinish += dt;
       if (this.sinceFinish > RESULTS_AFTER && !this.ended) {

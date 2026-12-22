@@ -27,6 +27,7 @@ async function start() {
   else {
     const game = new Game(renderer);
     window.swathbuckle = game;
+    game.still = query.has('still'); // the play-test asks for frames itself
     await game.start();
     window.__playReady = true;
   }
