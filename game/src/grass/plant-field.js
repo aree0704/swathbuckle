@@ -13,6 +13,7 @@ const TILE = 16;
 export class PlantField {
   constructor(field, shared, options) {
     this.group = new THREE.Group();
+    this.group.name = `plants-${options.where}-${options.seed ?? 'crop'}`;
     this.options = options;
     this.reach = options.reach ?? 120;
     this.levels = this.makeLevels(options);
@@ -90,6 +91,8 @@ export class PlantField {
           const edge = corridor.distanceToEdge(x + ((k % 5) + 0.5) * TILE / 5, z + (Math.floor(k / 5) + 0.5) * TILE / 5);
           wanted = o.where === 'course' ? edge < 1.5 : edge > -1.5;
         }
+        // A carpet of flowers is one round patch: no tile is laid where it cannot reach.
+        if (wanted && o.carpetPick !== undefined) wanted = (field.plan.carpets ?? []).some((c) => carpetPickOf(c.kind) === o.carpetPick && Math.hypot(x + TILE / 2 - c.at[0], z + TILE / 2 - c.at[1]) < c.radius * 1.4 + TILE * 0.72);
         if (!wanted) continue;
         const mesh = new THREE.Mesh(this.levels[0].geometry, this.material);
         mesh.position.set(x, 0, z);

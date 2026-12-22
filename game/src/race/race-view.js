@@ -77,6 +77,11 @@ export class RaceView {
     // Too far to see, or so near the lens that it would hide the mower you drive.
     const away = Math.hypot(kart.x - camera.position.x, kart.z - camera.position.z);
     root.visible = away < 260 && (kart === lead || away > 2.5);
+    const casts = away < 58;
+    if (model.casts !== casts) {
+      model.casts = casts;
+      root.traverse((part) => { if (part.isMesh) part.castShadow = casts; });
+    }
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 7, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,

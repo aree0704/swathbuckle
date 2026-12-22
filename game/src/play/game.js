@@ -58,6 +58,7 @@ export class Game {
       this.session.frame(Math.min(dt, 0.1));
       this.band.update();
       this.governor.frame(dt);
+      this.session.view.view.ease = this.governor.struggling && this.saved.options.detail === 'auto' ? 0.3 : 1;
       this.frames = (this.frames ?? 0) + 1;
     };
     requestAnimationFrame(loop);

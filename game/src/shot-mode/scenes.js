@@ -12,6 +12,17 @@ const HOOK = ['TALL GRASS IS SLOW.', 'CUT YOUR OWN ROAD.'];
 /** Camera numbers can be tried from the address bar while a picture is being composed. */
 const tuned = (query, numbers) => Object.fromEntries(Object.entries(numbers).map(([name, value]) => [name, query.has(name) ? Number(query.get(name)) : value]));
 
+/** The camera you race with. */
+function driveBehind(camera, race) {
+  const rig = (race.chaseRig ??= new ChaseCamera(1));
+  rig.eye.aspect = camera.aspect;
+  rig.follow(race.you, race.field.land, 1 / 60);
+  camera.position.copy(rig.eye.position);
+  camera.quaternion.copy(rig.eye.quaternion);
+  camera.fov = rig.eye.fov;
+  camera.updateProjectionMatrix();
+}
+
 /** A board as big as a barn on every hidden gap: its name, what it saves and who opened it. */
 function gapBoards(race, you, camera, part) {
   const tags = new LaneTags();
@@ -94,17 +105,10 @@ export const SCENES = {
     duck: false,
   },
 
-  chase: {
-    frame(camera, race) {
-      const rig = (race.chaseRig ??= new ChaseCamera(1));
-      rig.eye.aspect = camera.aspect;
-      rig.follow(race.you, race.field.land, 1 / 60);
-      camera.position.copy(rig.eye.position);
-      camera.quaternion.copy(rig.eye.quaternion);
-      camera.fov = rig.eye.fov;
-      camera.updateProjectionMatrix();
-    },
-  },
+  chase: { frame: driveBehind },
+  boosting: { frame: driveBehind, rush: () => 1.15 },
+  drifting: { frame: driveBehind },
+  spinning: { frame: driveBehind },
 
   above: {
     frame(camera, race, query) {

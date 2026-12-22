@@ -103,6 +103,7 @@ export function foliageMaterial() {
 /** Plants the trees of a field: a few near the course and many in the farms beyond. */
 export function plantTrees(field, seed) {
   const group = new THREE.Group();
+  group.name = 'trees';
   const random = makeRandom(seed * 53 + 9);
   const material = foliageMaterial();
   const { corridor, land, plan } = field;

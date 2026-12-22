@@ -34,6 +34,25 @@ function whereLeavesAre(view, camera) {
   return { alive, near, seen, mine: rows.length, some: rows.filter((r, i) => i % 40 === 0) };
 }
 
+/** What a frame costs, and which branch of the scene costs most: thousands of triangles (cast twice when it has a shadow) / meshes. */
+function weigh(renderer, scene) {
+  const { render, memory } = renderer.info;
+  const parts = scene.children.map((branch, i) => {
+    let triangles = 0;
+    let meshes = 0;
+    branch.traverseVisible((o) => {
+      if (!o.isMesh) return;
+      const { index, attributes } = o.geometry;
+      const each = (index ? index.count : attributes.position.count) / 3;
+      const copies = o.isInstancedMesh ? o.count : o.geometry.isInstancedBufferGeometry ? Math.min(o.geometry.instanceCount, 1e7) : 1;
+      triangles += each * copies * (o.castShadow ? 2 : 1);
+      meshes += o.castShadow ? 2 : 1;
+    });
+    return [triangles, `${i}:${branch.name || branch.type} ${Math.round(triangles / 1000)}k/${meshes}`];
+  }).sort((a, b) => b[0] - a[0]).slice(0, 14).map((p) => p[1]);
+  return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, parts };
+}
+
 export async function takeShot(renderer, query) {
   const began = performance.now();
   const name = query.get('shot');
@@ -63,9 +82,12 @@ export async function takeShot(renderer, query) {
   const finish = new PictureFinish(renderer);
   finish.resize(innerWidth, innerHeight);
   view.prepare(camera, scene.focus?.(race) ?? you);
+  renderer.info.autoReset = false; // count the shadows, the picture and its finish as one frame
+  renderer.info.reset();
   finish.render(view.scene, camera, scene.rush?.(you) ?? 0);
   renderer.getContext().finish();
   window.__shotState = { ...describeStage(race), ms: [rehearsed - began, built - rehearsed, stepped - built, performance.now() - stepped].map(Math.round).join('/') };
+  if (query.has('load')) window.__shotState.load = weigh(renderer, view.scene);
   if (query.has('leaves')) window.__shotState.leaves = whereLeavesAre(view, camera);
   await document.fonts.ready;
   window.__shotReady = true;

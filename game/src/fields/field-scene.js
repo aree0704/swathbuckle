@@ -25,6 +25,7 @@ export class FieldScene {
     this.scene.fog = new THREE.FogExp2(new THREE.Color(this.day.haze), this.day.density * 0.85);
     this.plants = this.plantEverything(field, detail);
     for (const plants of this.plants) this.scene.add(plants.group);
+    this.ease = 1; // below 1 the crop thins out nearer to you, for machines that fall behind
     this.frustum = new THREE.Frustum();
     this.matrix = new THREE.Matrix4();
   }
@@ -50,7 +51,7 @@ export class FieldScene {
     const kinds = new Map((plan.carpets ?? []).map((c) => [c.kind, c.colour]));
     for (const [kind, colour] of kinds) {
       list.push(new PlantField(field, this.shared, {
-        where: 'verge', carpetPick: carpetPickOf(kind), close: flowerShape(kind, 'close'), far: flowerShape(kind, 'far'), perSquareMetre: 9 * thin, height: kind === 'lavender' ? 0.8 : 0.62, dense: 22, reach, seed: 60 + carpetPickOf(kind),
+        where: 'verge', carpetPick: carpetPickOf(kind), close: flowerShape(kind, 'close'), far: flowerShape(kind, 'far'), perSquareMetre: (kind === 'lavender' ? 5 : 9) * thin, height: kind === 'lavender' ? 0.8 : 0.62, dense: 22, reach, seed: 60 + carpetPickOf(kind),
         colours: { base: '#35561c', mid: '#4f7a2a', tip: '#6d8f36', petal: colour, heart: FLOWER_HEART[kind] },
       }));
     }
@@ -66,13 +67,19 @@ export class FieldScene {
     camera.updateMatrixWorld();
     this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.matrix);
-    for (const plants of this.plants) plants.update(camera, this.frustum);
+    for (const plants of this.plants) plants.update(camera, this.frustum, this.ease);
   }
 
   dispose() {
     for (const plants of this.plants) plants.dispose();
     this.textures.dispose();
-    this.sky.clouds.dispose();
-    this.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    this.sky.dispose();
+    this.lamp.sun.shadow.map?.dispose();
+    // Shared pictures such as straw and canvas are simply sent to the card again when the next race needs them.
+    this.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.dispose();
+      for (const material of [o.material].flat()) for (const name of ['map', 'bumpMap', 'emissiveMap']) material[name]?.dispose();
+    });
   }
 }

@@ -1,5 +1,5 @@
 // Plays the real game in a headless browser: presses its keys, walks its menus, finishes a race, watches for errors.
-//   node tools/play-test.mjs [menus|race|trial|cup] [--size 1280x800] [--look]
+//   node tools/play-test.mjs [menus|race|trial|cup|fields|sound] [--size 1280x800] [--look]
 // --look saves what it saw as .work/look/play-<step>.jpg (768 wide).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -88,6 +88,50 @@ const PARTS = {
     await click('home');
     await settle();
     say('home:', await heading());
+  },
+  // A whole race on every field, with one frame drawn in the middle of each.
+  async fields() {
+    const ids = await page.evaluate("import('/src/fields/all-fields.js').then((m) => m.FIELDS.map((f) => f.id))");
+    const half = args.includes('--first') ? [0, 6] : args.includes('--second') ? [6, 12] : [0, 12];
+    for (const [i, id] of [...ids.entries()].slice(...half)) {
+      await click('race');
+      await click('pick', id);
+      await click('pick', ['nell', 'duke', 'reel', 'unit', 'puffin', 'lady', 'quick', 'damson'][i % 8]);
+      await settle();
+      await page.evaluate('for (let i = 0; i < 900; i++) swathbuckle.session.stepOnce(); swathbuckle.session.undrawn = false; swathbuckle.session.frame(1 / 60); swathbuckle.session.undrawn = true');
+      await runRace();
+      const late = await page.evaluate('(() => { const { race } = swathbuckle.session; for (let i = 0; i < 9000 && race.phase !== "done"; i++) race.step(); return race.karts.filter((k) => !k.finished).map((k) => k.mower.name).join(", "); })()');
+      const held = await page.evaluate('(({ geometries, textures }) => geometries + " geometries, " + textures + " textures")(swathbuckle.renderer.info.memory) + ", " + Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) + " MB"');
+      say(`${id}:`, await heading(), late ? `STUCK: ${late}` : 'everybody home', '·', held);
+      if (late) failed = true;
+      await click('home');
+      await settle();
+    }
+  },
+  // How loud is it? Listens to both channels of the desk at the lights, while driving and while boosting.
+  async sound() {
+    await page.evaluate('swathbuckle.desk.wake()');
+    await click('race');
+    await click('pick', 'long-acre');
+    await click('pick', 'nell');
+    await settle();
+    await page.evaluate(`(() => {
+      const { desk } = swathbuckle;
+      window.ears = [desk.sounds, desk.music].map((from) => { const ear = desk.context.createAnalyser(); ear.fftSize = 8192; from.connect(ear); return ear; });
+      window.listen = () => ears.map((ear) => { const a = new Float32Array(8192); ear.getFloatTimeDomainData(a); let sum = 0; let top = 0; for (const v of a) { sum += v * v; top = Math.max(top, Math.abs(v)); } return 'rms ' + Math.sqrt(sum / 8192).toFixed(3) + ' peak ' + top.toFixed(2); }).join(' | ');
+    })()`);
+    const hear = async (label, steps) => {
+      await page.evaluate(`(async () => { const s = swathbuckle.session; s.undrawn = false; for (let k = 0; k < 4; k++) { for (let i = 0; i < ${steps}; i++) s.stepOnce(); s.frame(1 / 60); swathbuckle.band.update(); await new Promise((r) => setTimeout(r, 60)); } s.undrawn = true; })()`);
+      say(`${label}: sounds, music:`, await page.evaluate('listen()'));
+    };
+    say('desk:', await page.evaluate('swathbuckle.desk.context.state'));
+    await hear('at the lights', 30);
+    await page.press('KeyW');
+    await hear('pulling away', 40);
+    await hear('at speed', 60);
+    await page.evaluate('swathbuckle.session.race.you.bag = 1');
+    await page.press('ShiftLeft');
+    await hear('boosting', 10);
   },
   async trial() {
     for (const run of [1, 2]) {

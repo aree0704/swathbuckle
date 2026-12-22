@@ -67,7 +67,7 @@ export const DIRECTIONS = {
       return { side: 1.2, take: (input) => { input.item = left < 7.5 && left > 4; input.hop = false; input.boost = true; } };
     },
     until: (race) => metresTo(race, 3, 3) < 62,
-    stop: (race) => metresTo(race, 3, 3) <= 1,
+    stop: (race) => race.you.finished && race.clock - race.you.time > 0.15,
     limit: 400,
   },
 
@@ -103,6 +103,16 @@ export const DIRECTIONS = {
     limit: 2,
   },
 };
+
+// The driving view again, at the moments that have to feel right: ?shot=boosting, ?shot=drifting, ?shot=spinning.
+const moment = (shows, after) => ({
+  ...DIRECTIONS.chase,
+  until: (race) => race.you.lap > 1 && race.sideOf(race.you) < 99 && shows(race.you),
+  stop: (race) => (race.shownFor = (race.shownFor ?? 0) + 1) > after,
+});
+DIRECTIONS.boosting = moment((you) => you.boosting && you.bag > 0.35, 14);
+DIRECTIONS.drifting = moment((you) => you.drift.level > 0, 8);
+DIRECTIONS.spinning = moment((you) => you.spin > 0, 16);
 
 /** The race of a picture, run to a second or two before its moment. */
 export function rehearse(name, seed, mowers, fieldId, watch) {

@@ -30,7 +30,7 @@ export class SoundDesk {
     if (!this.context) return;
     const now = this.context.currentTime;
     this.sounds.gain.setTargetAtTime(this.options.sounds, now, 0.05);
-    this.music.gain.setTargetAtTime(this.options.music * 0.55, now, 0.1);
+    this.music.gain.setTargetAtTime(this.options.music * 0.95, now, 0.1);
   }
 
   makeNoise(seconds) {

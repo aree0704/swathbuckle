@@ -176,8 +176,14 @@ export class SummerSky {
     ground.position.y = -1.2;
     scene.add(ground);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const texture = pmrem.fromScene(scene, 0.02, 0.1, 200).texture;
+    this.reflection = pmrem.fromScene(scene, 0.02, 0.1, 200);
     pmrem.dispose();
-    return texture;
+    for (const mesh of [dome, ground]) mesh.geometry.dispose();
+    return this.reflection.texture;
+  }
+
+  dispose() {
+    this.clouds.dispose();
+    this.reflection?.dispose();
   }
 }
