@@ -2,6 +2,7 @@
 import { fieldById } from '../fields/all-fields.js';
 import { buildField } from '../fields/build-field.js';
 import { makeSeededField } from '../fields/seeded-field.js';
+import { ITEMS } from '../items/item-list.js';
 import { Race } from '../race/race.js';
 import { makeRivalDriver } from '../rivals/rival-driver.js';
 import { direct } from './directed-driver.js';
@@ -113,6 +114,24 @@ const moment = (shows, after) => ({
 DIRECTIONS.boosting = moment((you) => you.boosting && you.bag > 0.35, 14);
 DIRECTIONS.drifting = moment((you) => you.drift.level > 0, 8);
 DIRECTIONS.spinning = moment((you) => you.spin > 0, 16);
+
+// All eight items used at once on the road ahead of you, to see whether each reads: ?shot=items.
+DIRECTIONS.items = {
+  ...DIRECTIONS.chase,
+  until: (race) => race.you.lap > 1 && metresTo(race, 2, -150) < 60,
+  stop(race) {
+    race.shownFor = (race.shownFor ?? 0) + 1;
+    if (race.shownFor === 1) {
+      const { you } = race;
+      Object.keys(ITEMS).forEach((name, i) => {
+        const at = race.pointAhead(you.x, you.z, 17 + Math.floor(i / 2) * 6, i % 2 ? 3.6 : -3.6);
+        const user = Object.assign(Object.create(you), { x: at.x, z: at.z, y: race.field.land.heightAt(at.x, at.z) });
+        ITEMS[name].use(race, name === 'wideDeck' ? you : user);
+      });
+    }
+    return race.shownFor > 34;
+  },
+};
 
 /** The race of a picture, run to a second or two before its moment. */
 export function rehearse(name, seed, mowers, fieldId, watch) {

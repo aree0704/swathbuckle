@@ -10,6 +10,7 @@ export class ChaseCamera {
     this.back = 5.4;
     this.side = 0;
     this.lift = 0;
+    this.rise = 0;
     this.shake = 0;
     this.look = new THREE.Vector3();
   }
@@ -18,7 +19,7 @@ export class ChaseCamera {
     this.shake = Math.max(this.shake, amount);
   }
 
-  follow(kart, land, dt, { lookBack = false, near = 1 } = {}) {
+  follow(kart, land, dt, { lookBack = false, near = 1, karts = [] } = {}) {
     const { eye } = this;
     this.heading ??= kart.heading;
     const moving = Math.abs(kart.speed) > 2 ? Math.atan2(kart.vx, kart.vz) : kart.heading;
@@ -33,7 +34,8 @@ export class ChaseCamera {
     const x = kart.x - sin * this.back - cos * this.side;
     const z = kart.z - cos * this.back + sin * this.side;
     const floor = land.heightAt(x, z);
-    const y = Math.max(this.lift + 2.75, floor + 1.7);
+    this.rise = ease(this.rise, somebodyOnYourTail(kart, karts, sin, cos, this.back) ? 1.75 : 0, 3.2, dt);
+    const y = Math.max(this.lift + 2.75 + this.rise, floor + 1.7);
     this.shake = Math.max(0, this.shake - dt * 2.4);
     const s = this.shake * this.shake * 0.25 + (kart.tall > 0.5 ? 0.008 : 0) * Math.min(1, kart.speed / 10);
     const t = performance.now() * 0.05;
@@ -51,6 +53,17 @@ export class ChaseCamera {
   duckLine(kart, out) {
     out.set(this.eye.position.x, this.eye.position.z, kart.x, kart.z);
   }
+}
+
+/** A rival between the lens and your mower: the camera looks over their head. */
+function somebodyOnYourTail(kart, karts, sin, cos, back) {
+  return karts.some((other) => {
+    if (other === kart) return false;
+    const dx = other.x - kart.x;
+    const dz = other.z - kart.z;
+    const behind = -(dx * sin + dz * cos);
+    return behind > 1.2 && behind < back + 1.2 && Math.abs(dx * cos - dz * sin) < 1.9;
+  });
 }
 
 export { spinTurn };

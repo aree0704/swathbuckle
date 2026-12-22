@@ -140,7 +140,7 @@ export class RaceSession {
       this.show.follow(camera, race, dt);
       lead = null;
     } else {
-      this.chase.follow(you, this.field.land, Math.max(dt, 0.0001), { lookBack: this.controls.lookBack && !you.finished });
+      this.chase.follow(you, this.field.land, Math.max(dt, 0.0001), { lookBack: this.controls.lookBack && !you.finished, karts: race.karts });
       const swept = race.phase === 'ready' && sweepTheGrid(camera, race, this.chase);
       if (you.finished && this.sinceFinish > 0.7) circleYou(camera, race, this.sinceFinish);
       else if (!swept) {

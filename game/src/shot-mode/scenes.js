@@ -16,7 +16,7 @@ const tuned = (query, numbers) => Object.fromEntries(Object.entries(numbers).map
 function driveBehind(camera, race) {
   const rig = (race.chaseRig ??= new ChaseCamera(1));
   rig.eye.aspect = camera.aspect;
-  rig.follow(race.you, race.field.land, 1 / 60);
+  rig.follow(race.you, race.field.land, 1 / 60, { karts: race.karts });
   camera.position.copy(rig.eye.position);
   camera.quaternion.copy(rig.eye.quaternion);
   camera.fov = rig.eye.fov;
@@ -40,7 +40,7 @@ function gapBoards(race, you, camera, part) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 5.3, right: 2.1, up: 2.95, ahead: 20, aside: 2.9, high: 0.9, fov: 54 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 6.2, right: 1.6, up: 3.05, ahead: 20, aside: 2.7, high: 0.85, fov: 52 }));
     },
     dress({ race, you, view, hud, field, camera, query }) {
       const { crop } = field;
@@ -107,6 +107,7 @@ export const SCENES = {
 
   chase: { frame: driveBehind },
   boosting: { frame: driveBehind, rush: () => 1.15 },
+  items: { frame: driveBehind },
   drifting: { frame: driveBehind },
   spinning: { frame: driveBehind },
 
