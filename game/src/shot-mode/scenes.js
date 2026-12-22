@@ -38,9 +38,9 @@ export const SCENES = {
         const at = race.pointAhead(you.x, you.z, metres, side);
         tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), ...more });
       };
-      const { tagAt, tagSide, tagHigh, tint } = tuned(query, { tagAt: 13, tagSide: -3.2, tagHigh: 1.5, tint: 0.62 });
+      const { tagAt, tagSide, tagHigh, tint } = tuned(query, { tagAt: 14.5, tagSide: 0.9, tagHigh: 1.7, tint: 0.62 });
       plant(tagAt, tagSide, { title: 'CUT ON LAP 1', line: `ROAD · ${crop.road} KM/H`, colour: '#3f8f1e', high: tagHigh, scale: 1.5 });
-      plant(12.5, 6.2, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.5, scale: 1.5 });
+      plant(9.5, 7.6, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.95, scale: 1.5 });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);

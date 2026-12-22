@@ -46,7 +46,7 @@ export function makeMaterials(paints) {
     canvas: weather(new THREE.MeshStandardMaterial({ color: paints.bag ?? '#d9cba4', roughness: 0.92, map: canvasWeave(), bumpMap: canvasWeave(), bumpScale: 0.6, side: THREE.DoubleSide }), { dust: 0.35, top: 0.5 }),
     seat: once('seat', () => weather(new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 0.55 }), { dust: 0.1 })),
     dark: once('dark', () => weather(new THREE.MeshStandardMaterial({ color: '#23262a', roughness: 0.52, metalness: 0.2 }), { dust: 0.55 })),
-    rubber: once('rubber', () => weather(new THREE.MeshStandardMaterial({ color: '#1c1c1d', roughness: 0.88 }), { dust: 0.5, top: 0.35 })),
+    rubber: once('rubber', () => weather(new THREE.MeshStandardMaterial({ color: '#1c1c1d', roughness: 0.88 }), { dust: 0.26, top: 0.35 })),
     steel: once('steel', () => weather(new THREE.MeshStandardMaterial({ color: '#a9adb0', roughness: 0.42, metalness: 0.85 }), { dust: 0.4 })),
     chrome: once('chrome', () => new THREE.MeshStandardMaterial({ color: '#dfe2e4', roughness: 0.16, metalness: 1 })),
     brass: once('brass', () => new THREE.MeshStandardMaterial({ color: '#d7a545', roughness: 0.28, metalness: 1 })),

@@ -22,7 +22,7 @@ export default {
     { name: 'Top Gate', leave: 0.51, join: 0.64, via: [] },
     { name: 'Dewpond Cut', leave: 0.75, join: 0.88, via: [] },
   ],
-  crates: [0.12, 0.31, 0.5, 0.69, 0.957],
+  crates: [0.12, 0.31, 0.5, 0.69, 0.936],
   edge: 'wall',
   landmark: { kind: 'windmill', at: [58, 26], turn: 0.5 },
   carpets: [

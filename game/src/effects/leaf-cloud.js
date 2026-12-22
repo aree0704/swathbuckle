@@ -36,7 +36,9 @@ export class LeafCloud {
         }
         void main() {
           mat3 m = turn(shape.xyz * vec3(1.0, 1.3, 0.8));
-          vec3 local = (position - vec3(0.0, 0.5, 0.0)) * vec3(look.w * spot.w, spot.w, spot.w);
+          // A leaf against the lens would hide the race: it shrinks as it comes close.
+          float size = spot.w * smoothstep(0.9, 4.2, distance(cameraPosition, spot.xyz));
+          vec3 local = (position - vec3(0.0, 0.5, 0.0)) * vec3(look.w * size, size, size);
           vNormalW = m * vec3(0.0, 0.15, 1.0);
           vColor = look.rgb * (1.0 + shape.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(spot.xyz + m * local, 1.0);

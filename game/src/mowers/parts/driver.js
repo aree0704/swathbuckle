@@ -100,7 +100,7 @@ export function reachFor(figure, steer, cheer = 0) {
     const grip = figure.hands;
     const a = -steer + (arm.side > 0 ? 0 : Math.PI);
     hand.set(grip.x + Math.cos(a) * grip.radius, grip.y - 0.1 + Math.sin(a) * grip.radius * grip.tilt, grip.z + Math.sin(a) * grip.radius * Math.sqrt(1 - grip.tilt * grip.tilt));
-    if (cheer > 0) hand.lerp(along.set(arm.side * 0.34, 0.86, 0.12), cheer);
+    if (cheer > 0) hand.lerp(along.set(arm.side * 0.52, 0.78, 0.1), cheer);
     along.copy(hand).sub(shoulder);
     const reach = Math.min(0.47, Math.max(0.12, along.length()));
     along.normalize();

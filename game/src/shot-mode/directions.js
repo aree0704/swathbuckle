@@ -14,7 +14,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { duke: [7, 1.9], lady: [13, 5.2], unit: [-16, 2], quick: [-21, 0], damson: [-26, 1], reel: [-31, 2], puffin: [-37, 1] },
+    marks: { duke: [7, 1.9], lady: [2, 6], unit: [-16, 2], quick: [-21, 0], damson: [-26, 1], reel: [-31, 2], puffin: [-37, 1] },
     cue(kart, race) {
       const left = metresTo(race, 2, COVER_AT);
       // On lap 1 most of the field takes one line down this straight: the lane you see is theirs.

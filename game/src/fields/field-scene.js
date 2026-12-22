@@ -21,7 +21,7 @@ export class FieldScene {
     this.lamp = new SunLamp(this.day, detail);
     this.scene.add(this.sky.dome, this.lamp.group, makeGround(field, this.shared));
     this.scene.environment = this.sky.makeReflection(renderer);
-    this.scene.environmentIntensity = 0.62;
+    this.scene.environmentIntensity = 0.88;
     this.scene.fog = new THREE.FogExp2(new THREE.Color(this.day.haze), this.day.density * 0.85);
     this.plants = this.plantEverything(field, detail);
     for (const plants of this.plants) this.scene.add(plants.group);
