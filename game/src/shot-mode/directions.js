@@ -53,7 +53,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [-8, 3.4], duke: [-17, -2.5], reel: [-24, 4.5], lady: [-31, 0], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
+    marks: { quick: [-4.2, 1.7], duke: [-15, -2.5], reel: [-22, 4.5], lady: [-31, 0], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
     cue(kart, race) {
       const left = metresTo(race, 3, 3);
       if (left > 330) return null;
@@ -63,10 +63,10 @@ export const DIRECTIONS = {
       }
       if (left < 60 && !race.baleGiven) { race.baleGiven = true; kart.item = 'hayBale'; kart.itemWait = 0; }
       // The bag goes in one long burst down the hill, and its last breath is kept for the line.
-      return { side: left > 26 ? 3.4 : -1.4, take: (input) => { input.item = left < 24 && left > 20; input.hop = false; input.boost = left > 110 || left < 7; } };
+      return { side: 1.2, take: (input) => { input.item = left < 7.5 && left > 4; input.hop = false; input.boost = true; } };
     },
     until: (race) => metresTo(race, 3, 3) < 62,
-    stop: (race) => metresTo(race, 3, 3) <= 0,
+    stop: (race) => metresTo(race, 3, 3) <= 1,
     limit: 400,
   },
 

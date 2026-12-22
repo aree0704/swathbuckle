@@ -2,7 +2,7 @@
 import { near, spinOnce } from '../hits.js';
 
 export function use(race, kart) {
-  race.addThing({ kind: 'hayBale', owner: kart, x: kart.x - Math.sin(kart.heading) * 3, z: kart.z - Math.cos(kart.heading) * 3, y: kart.y, lift: 0, life: 40, armed: 0.35, heading: kart.heading, solid: true });
+  race.addThing({ kind: 'hayBale', owner: kart, x: kart.x - Math.sin(kart.heading) * 3, z: kart.z - Math.cos(kart.heading) * 3, y: kart.y, lift: 0, life: 40, armed: 0.08, heading: kart.heading, solid: true });
 }
 
 export function step(thing, race, dt) {

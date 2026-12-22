@@ -55,7 +55,10 @@ export class FinishArch {
       return flag;
     });
     this.lights = this.addLights();
-    this.addMarshal(half, floor(-half + 1.9));
+    this.marshals = [
+      this.addMarshal(half - 2.4, floor(-half + 1.9), { skin: '#d99a70', shirt: '#fffaf0', overalls: '#2c3a4e', hair: '#3a2a1e', hat: 'cap', hatColour: '#d8261c', scarf: '#d8261c', bandColour: '#ffffff' }),
+      this.addMarshal(-half + 2.4, floor(half - 1.9), { skin: '#8d5a3a', shirt: '#ffd23a', overalls: '#3a5a2c', hair: '#1e1712', hat: 'straw', hatColour: '#e8c46a', scarf: '#2456d8', bandColour: '#2456d8' }),
+    ];
   }
 
   addLights() {
@@ -85,28 +88,32 @@ export class FinishArch {
     });
   }
 
-  addMarshal(half, foot) {
-    this.marshal = makeDriver({ skin: '#d99a70', shirt: '#fffaf0', overalls: '#2c3a4e', hair: '#3a2a1e', hat: 'cap', hatColour: '#d8261c', scarf: '#d8261c', bandColour: '#ffffff' }, { x: 0, y: 0.6, z: 0.3, radius: 0.2, tilt: 0.4 });
+  addMarshal(side, foot, clothes) {
+    const marshal = makeDriver(clothes, { x: 0, y: 0.6, z: 0.3, radius: 0.2, tilt: 0.4 });
     const stand = fieldBench();
     addBale(stand, [1.5, 0.8, 0.9], [0, 0.4, 0]);
     addBale(stand, [1.2, 0.7, 0.8], [0, 1.15, 0]);
     const perch = stand.weld();
-    perch.position.set(half - 2.4, foot, -0.6);
+    perch.position.set(side, foot, -0.6);
     perch.rotation.y = Math.PI;
-    this.marshal.group.position.set(0, 1.52, 0.1);
-    this.marshal.group.scale.setScalar(1.12);
-    perch.add(this.marshal.group);
-    this.marshalFlag = chequeredFlag(1.05, 0.72);
-    this.marshalFlag.position.set(0.34, 1.98, 0.1);
-    this.marshal.group.add(this.marshalFlag);
+    marshal.group.position.set(0, 1.52, 0.1);
+    marshal.group.scale.setScalar(1.12);
+    perch.add(marshal.group);
+    marshal.flag = chequeredFlag(1.35, 0.9);
+    marshal.flag.position.set(0.34, 1.98, 0.1);
+    marshal.group.add(marshal.flag);
     this.group.add(perch);
+    return marshal;
   }
 
   update(time) {
     for (const flag of this.pennants) flag.userData.wave(time);
-    this.marshalFlag.userData.wave(time * 1.3);
-    this.marshalFlag.rotation.z = Math.sin(time * 4.2) * 0.5;
-    reachFor(this.marshal, 0, 0.8 + Math.sin(time * 4.2) * 0.2);
+    this.marshals.forEach((marshal, i) => {
+      const beat = time * 4.2 + i * 1.7;
+      marshal.flag.userData.wave(time * 1.3 + i);
+      marshal.flag.rotation.z = Math.sin(beat) * 0.5;
+      reachFor(marshal, 0, 0.8 + Math.sin(beat) * 0.2);
+    });
   }
 }
 

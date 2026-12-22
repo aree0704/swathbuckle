@@ -55,7 +55,7 @@ export class RaceEffects {
       const steam = kart.mower.id === 'lady';
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 1.3, vz: kart.vz * 0.5, size: steam ? 0.15 : 0.06, grow: steam ? 0.7 : 0.4, colour: steam ? STEAM : SMOKE, alpha: steam ? 0.5 : 0.2, life: steam ? 1.2 : 0.6 });
     }
-    if (kart.spin > 0 && random() < dt * 40) this.stars(kart, 1);
+    if (kart.spin > 0 && random() < dt * 58) this.stars(kart, 1);
   }
 
   stars(kart, count) {
@@ -68,7 +68,8 @@ export class RaceEffects {
     for (let i = 0; i < count; i++) {
       const a = random() * Math.PI * 2;
       const r = random() * power;
-      this.leaves.throw({ x, y: y + 0.3 + random() * 0.6, z, vx: Math.cos(a) * r, vy: power * (0.5 + random() * 0.8), vz: Math.sin(a) * r, size: 0.12 + random() * 0.2, slim: 0.2 + random() * 0.2, colour: colours[Math.floor(random() * colours.length)], life: 0.8 + random() * 0.9, floor: y + 0.04, ...more });
+      const { carry } = more;
+      this.leaves.throw({ x, y: y + 0.3 + random() * 0.6, z, vx: Math.cos(a) * r + (carry?.vx ?? 0) * 0.75, vy: power * (0.4 + random() * 0.7), vz: Math.sin(a) * r + (carry?.vz ?? 0) * 0.75, size: 0.12 + random() * 0.2, slim: 0.2 + random() * 0.2, colour: colours[Math.floor(random() * colours.length)], life: 0.8 + random() * 0.9, floor: y + 0.04, ...more });
     }
   }
 
@@ -85,7 +86,7 @@ export class RaceEffects {
       wall: () => { this.mist(kart.x, kart.y, kart.z, DUST, 6, 1.2, 0.3); this.spray(kart.x, kart.y, kart.z, SOIL, 10, 3); },
       thud: () => this.spray(kart.x + Math.sin(kart.heading) * 1.4, kart.y + 0.4, kart.z + Math.cos(kart.heading) * 1.4, this.jet.fresh, 26, 3.6),
       spin: () => this.stars(kart, 14),
-      baleBurst: () => { this.spray(event.thing.x, kart.y, event.thing.z, STRAW, 190, 6.5); this.mist(event.thing.x, kart.y, event.thing.z, DUST, 12, 2, 0.35); },
+      baleBurst: () => { this.spray(event.thing.x, kart.y, event.thing.z, STRAW, 420, 8.5, { carry: kart, drag: 0.8 }); this.mist(event.thing.x, kart.y, event.thing.z, DUST, 12, 2, 0.35); },
       regrow: () => { this.spray(event.x, event.y, event.z, this.jet.fresh, 120, 7); this.mist(event.x, event.y, event.z, color('#9fd06a'), 14, 8, 0.28); },
       molehill: () => this.spray(event.x, event.y, event.z, SOIL, 22, 3.4, { slim: 0.8 }),
       jolt: () => this.spray(kart.x, kart.y, kart.z, SOIL, 40, 4.5, { slim: 0.8 }),

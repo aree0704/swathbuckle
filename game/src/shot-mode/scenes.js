@@ -32,32 +32,38 @@ export const SCENES = {
 
   grid: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 8.5, right: -5.6, up: 3.9, ahead: 16, aside: 1.2, high: 1.4, fov: 50 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 12.5, right: -5.2, up: 3.9, ahead: 14, aside: 0, high: 0.9, fov: 46 }));
     },
     duck: false,
     dress({ hud }) {
-      hud.setHook('NOTHING IS CUT YET.', 'THE FIRST LANE IS YOURS.');
+      hud.setHook('', 'NOT ONE BLADE IS CUT.');
     },
   },
 
   finish: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -8.4, right: -4.2, up: 1.5, ahead: -6, aside: 1.6, high: 1.7, fov: 50 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 8.6, right: -5.2, up: 1.6, ahead: -2.6, aside: 1.1, high: 1.75, fov: 48 }));
     },
     duck: false,
-    dress({ race, you, view, hud }) {
+    dress({ race, you, hud }) {
       const second = race.order[1];
       new BigWord(hud.root).show('FINISH 1ST', 99, '#ffc62e');
       hud.messages.say(`${secondsBetween(you, second).toFixed(2)} s ahead of ${second.mower.name}`, '#fff8e6', 99);
       hud.root.classList.add('at-the-line');
-      view.effects.confetti(you.x, you.y + 2.4, you.z, 420, 15);
-      for (let i = 0; i < 24; i++) view.effects.step({ x: you.x, y: you.y, z: you.z }, i / 60, 1 / 60, innerHeight);
+    },
+    // The marshals throw their paper as the winner comes to the line.
+    during(race, view) {
+      const { you, field } = race;
+      const left = field.path.count * 3 - you.travel;
+      if (left > 9 || race.paperThrown) return;
+      race.paperThrown = true;
+      view.effects.confetti(field.path.x[0], you.y + 2.6, field.path.z[0], 460, 17);
     },
   },
 
   above: {
     frame(camera, race, query) {
-      const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: 40, z: 236, y: 178, tx: 34, ty: 6, tz: 6, fov: 44 });
+      const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: 52, z: 236, y: 156, tx: 46, ty: 2, tz: 4, fov: 50 });
       camera.position.set(x, y, z);
       camera.lookAt(tx, ty, tz);
       camera.fov = fov;
@@ -66,6 +72,8 @@ export const SCENES = {
     duck: false,
     dress({ race, you, view, hud }) {
       view.view.shared.uOwnerTint.value = 1;
+      view.view.shared.uHazeDensity.value *= 0.25;
+      view.scene.fog.density *= 0.25;
       hud.root.classList.add('off');
       showDrawing(race, you);
     },

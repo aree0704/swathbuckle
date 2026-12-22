@@ -76,7 +76,7 @@
 .how .items span { font-size: calc(var(--u) * 1.6); line-height: 1.15; }
 
 .drawing h1 { font-size: calc(var(--u) * 5.6); color: var(--cream); -webkit-text-stroke: calc(var(--u) * 0.8) var(--ink); paint-order: stroke fill; }
-.drawing aside { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2); width: calc(var(--u) * 35); background: rgba(255, 248, 230, 0.95); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6); border-top: calc(var(--u) * 0.8) solid var(--red); }
+.drawing aside { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2); width: calc(var(--u) * 33); background: rgba(255, 248, 230, 0.95); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6); border-top: calc(var(--u) * 0.8) solid var(--red); }
 .drawing h2 { font-size: calc(var(--u) * 4); margin-bottom: calc(var(--u) * 0.6); }
 .drawing .head td { font-size: calc(var(--u) * 1.5); padding-bottom: 0; }
 .drawing td:nth-child(n+4) { text-align: right; }

@@ -6,7 +6,7 @@ export function showDrawing(race, you) {
   const rows = race.order.map((kart, i) => `<tr class="${kart === you ? 'you' : ''}" style="--paint:${kart.mower.colour}">
     <td>${i + 1}</td><td><i>${kart.number}</i></td><td>${kart.mower.name}</td><td>${i ? `+${(kart.time - race.order[0].time).toFixed(2)}` : clockText(kart.time)}</td><td>${(race.cutMap.shareCutBy(kart.number) * 100).toFixed(1)}%</td></tr>`).join('');
   const all = race.karts.reduce((sum, kart) => sum + race.cutMap.shareCutBy(kart.number), 0);
-  const gaps = race.gapBook.map((page) => (page.openedBy ? `<li><b>${page.gap.name}</b> ${page.openedBy === you ? 'you opened it' : `${page.openedBy.mower.name} opened it`} on lap ${page.openedLap}: ${page.gap.saves}&nbsp;m saved, ${page.uses}&nbsp;times</li>` : `<li><b>${page.gap.name}</b> nobody dared</li>`)).join('');
+  const gaps = race.gapBook.map((page) => `<li><b>${page.gap.name}</b> −${page.gap.saves}&nbsp;m<br>${page.openedBy ? `opened by ${page.openedBy === you ? 'you' : page.openedBy.mower.name}, lap&nbsp;${page.openedLap}` : 'still closed'}</li>`).join('');
   return showPage('drawing', `
     <header><h1>YOU DREW THIS ROAD.</h1></header>
     <aside><h2>FINISH ${ordinal(you.place)}</h2>

@@ -16,7 +16,7 @@ export function direct(driver, cue) {
     driver(kart, race, dt);
     if (order?.lead) {
       const off = order.lead.travel + order.gap - kart.travel;
-      kart.pace = clamp(1 + off * 0.05, 0.4, 1.9);
+      kart.pace = clamp(1 + off * 0.05 + (order.lead.boosting ? 0.42 : 0), 0.4, 1.9);
       kart.input.boost = false;
       kart.input.item = false;
       kart.input.hop = false;
