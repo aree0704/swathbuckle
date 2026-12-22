@@ -31,13 +31,16 @@ export class ClippingsJet {
       model.root.localToWorld(at);
       // A fan, not a cloud: everything leaves along one arc, fast pieces high and far, slow ones low.
       const fan = random();
-      const out = (2.4 + fan * (drifting ? 5.6 : 3.2)) * (0.9 + random() * 0.2);
-      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5), 0.35 + fan * 0.75, (random() - 0.62) * 0.75).transformDirection(model.root.matrixWorld).multiplyScalar(out);
+      const out = (drifting ? 3.4 + fan * 7.4 : 2.4 + fan * 3.2) * (0.9 + random() * 0.2);
+      // In a slide the tail of the mower swings, so the fan trails out behind it like a rooster's.
+      const trail = drifting ? -0.7 - fan * 0.5 - random() * 0.3 : (random() - 0.62) * 0.75;
+      const carried = drifting ? 0.8 : 0.86;
+      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5) * (drifting ? 0.42 : 1), 0.35 + fan * (drifting ? 1.1 : 0.75), trail).transformDirection(model.root.matrixWorld).multiplyScalar(out);
       const petal = this.petals.length && random() < 0.05;
       const colour = petal ? this.petals[Math.floor(random() * this.petals.length)] : this.fresh[Math.floor(random() * this.fresh.length)];
       this.leaves.throw({
-        x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.86, vy: Math.abs(way.y) + 0.8 + random() * 0.9, vz: way.z + kart.vz * 0.86,
-        size: petal ? 0.11 : 0.1 + random() ** 2 * 0.2, slim: petal ? 0.9 : 0.22 + random() * 0.2, colour, life: 0.6 + random() * 0.6, drag: 1.1, floor: kart.y + 0.04,
+        x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * carried, vy: Math.abs(way.y) + 0.8 + random() * 0.9, vz: way.z + kart.vz * carried,
+        size: petal ? 0.11 : 0.1 + random() ** 2 * 0.2, slim: petal ? 0.9 : 0.22 + random() * 0.2, colour, life: (drifting ? 0.8 : 0.6) + random() * 0.6, drag: 1.1, floor: kart.y + 0.04,
       });
     }
     this.owed.set(kart, owed);

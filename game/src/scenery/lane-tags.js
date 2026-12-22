@@ -28,8 +28,10 @@ export class LaneTags {
     this.tags = [];
   }
 
+  /** Turns every board square to the picture, so that no line of text runs uphill. */
   face(camera) {
-    for (const root of this.tags) root.rotation.y = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z);
+    const ahead = camera.getWorldDirection(new THREE.Vector3());
+    for (const root of this.tags) root.rotation.y = Math.atan2(-ahead.x, -ahead.z);
   }
 }
 
@@ -53,7 +55,7 @@ function tagBoard({ title, line, colour }) {
     pen.lineWidth = 8;
     pen.strokeRect(4, 4, w - 8, h - 8);
   });
-  const face = new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.22 });
+  const face = new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.4 });
   const wood = new THREE.MeshStandardMaterial({ color: '#7a5534', roughness: 0.9 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6 * (height / width), 0.07), [wood, wood, wood, wood, face, wood]);
   board.castShadow = true;

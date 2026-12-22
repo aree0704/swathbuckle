@@ -8,6 +8,8 @@ export function direct(driver, cue) {
     const wish = cue(kart, race);
     const order = race.field.corridor.inGapOnly(kart.x, kart.z) || driver.mind.gap ? wish && !wish.lead && { take: wish.take } : wish;
     driver.mind.keepToCourse = Boolean(wish?.lead || wish?.side !== undefined);
+    driver.mind.usualBold ??= driver.mind.bold;
+    driver.mind.bold = wish?.bold ?? driver.mind.usualBold;
     if (order?.side !== undefined) {
       driver.mind.think = 1;
       driver.mind.side = order.side;

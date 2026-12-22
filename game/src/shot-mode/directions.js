@@ -14,7 +14,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { duke: [8.5, 1.5], lady: [13, 5.2], quick: [26, 2], unit: [-14, 2], damson: [-20, 0], reel: [-26, 2], puffin: [-32, 1] },
+    marks: { duke: [7, 1.9], lady: [13, 5.2], unit: [-16, 2], quick: [-21, 0], damson: [-26, 1], reel: [-31, 2], puffin: [-37, 1] },
     cue(kart, race) {
       const left = metresTo(race, 2, COVER_AT);
       // On lap 1 most of the field takes one line down this straight: the lane you see is theirs.
@@ -34,7 +34,7 @@ export const DIRECTIONS = {
     // The picture waits until the slide has been throwing fresh clippings for most of a second.
     stop(race) {
       if (race.you.freshRate > 7 && race.you.drift.side && race.sideOf(race.you) < -3) race.throwing = (race.throwing ?? 0) + 1;
-      return race.throwing > 14 || (race.throwing > 3 && race.sideOf(race.you) < -5.2);
+      return race.throwing > 26 || (race.throwing > 3 && race.sideOf(race.you) < -6.1);
     },
     limit: 240,
   },
@@ -43,7 +43,7 @@ export const DIRECTIONS = {
   grid: {
     field: 'long-acre',
     you: 'nell',
-    grid: ['quick', 'reel', 'unit', 'lady', 'damson', 'puffin', 'nell', 'duke'],
+    grid: ['quick', 'reel', 'unit', 'lady', 'damson', 'puffin', 'duke', 'nell'],
     until: (race) => race.clock > -2.4,
     stop: (race) => race.clock > -0.9,
     limit: 240,
@@ -54,7 +54,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [-4.2, 1.7], duke: [-15, -2.5], reel: [-22, 4.5], lady: [-31, 0], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
+    marks: { quick: [-4.2, 1.7], duke: [-14, -0.6], reel: [-21, 4], lady: [-29, -1.5], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
     cue(kart, race) {
       const left = metresTo(race, 3, 3);
       if (left > 330) return null;
@@ -86,7 +86,8 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    cue: (kart, race) => (race.you.finished ? null : DIRECTIONS.finish.cue(kart, race)),
+    // On lap 1 you are bold enough to open every gap you meet.
+    cue: (kart, race) => (race.you.finished ? null : kart === race.you && race.you.lap === 1 ? { bold: 9 } : DIRECTIONS.finish.cue(kart, race)),
     until: (race) => race.phase === 'done' || race.clock > 260,
     stop: () => true,
     limit: 2,

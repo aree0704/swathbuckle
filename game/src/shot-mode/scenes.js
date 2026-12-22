@@ -10,20 +10,36 @@ const HOOK = ['TALL GRASS IS SLOW.', 'CUT YOUR OWN ROAD.'];
 /** Camera numbers can be tried from the address bar while a picture is being composed. */
 const tuned = (query, numbers) => Object.fromEntries(Object.entries(numbers).map(([name, value]) => [name, query.has(name) ? Number(query.get(name)) : value]));
 
+/** A board as big as a barn on every hidden gap: its name, what it saves and who opened it. */
+function gapBoards(race, you, camera, part) {
+  const tags = new LaneTags();
+  for (const { gap, openedBy } of race.gapBook) {
+    const middle = Math.floor(gap.path.count / 2);
+    const x = gap.path.x[middle];
+    const z = gap.path.z[middle];
+    const who = openedBy === you ? 'YOU OPENED IT' : openedBy ? openedBy.mower.name.toUpperCase() : 'STILL CLOSED';
+    const scale = Math.hypot(camera.position.x - x, camera.position.y, camera.position.z - z) * part;
+    tags.stand({ x, z, y: race.field.land.heightAt(x, z), title: gap.name.toUpperCase(), line: `−${gap.saves} M · ${who}`, colour: openedBy?.mower.colour ?? '#5b6650', high: 0.9, scale });
+  }
+  return tags;
+}
+
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 6.2, right: 3.4, up: 2.5, ahead: 20, aside: 0.6, high: 2.7, fov: 47 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 5.3, right: 2.1, up: 2.95, ahead: 20, aside: 2.9, high: 0.9, fov: 54 }));
     },
-    dress({ race, you, view, hud, field, camera }) {
+    dress({ race, you, view, hud, field, camera, query }) {
       const { crop } = field;
       const tags = new LaneTags();
       const plant = (metres, side, more) => {
         const at = race.pointAhead(you.x, you.z, metres, side);
         tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), ...more });
       };
-      plant(12.5, -4.2, { title: 'CUT ON LAP 1', line: `ROAD · ${crop.road} KM/H`, colour: '#3f8f1e', high: 0.9, scale: 1.35 });
-      plant(12, 5.9, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#b67a12', high: 1.5, scale: 1.35 });
+      const { tagAt, tagSide, tagHigh, tint } = tuned(query, { tagAt: 13, tagSide: -3.2, tagHigh: 1.5, tint: 0.62 });
+      plant(tagAt, tagSide, { title: 'CUT ON LAP 1', line: `ROAD · ${crop.road} KM/H`, colour: '#3f8f1e', high: tagHigh, scale: 1.5 });
+      plant(12.5, 6.2, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.5, scale: 1.5 });
+      view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
       hud.setHook(...HOOK);
@@ -32,17 +48,17 @@ export const SCENES = {
 
   grid: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 12.5, right: -5.2, up: 3.9, ahead: 14, aside: 0, high: 0.9, fov: 46 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 7.6, right: 1.7, up: 3.5, ahead: 18, aside: 6.2, high: 0.9, fov: 48 }));
     },
     duck: false,
     dress({ hud }) {
-      hud.setHook('', 'NOT ONE BLADE IS CUT.');
+      hud.setHook('', 'NOT ONE LANE IS CUT.');
     },
   },
 
   finish: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 8.6, right: -5.2, up: 1.6, ahead: -2.6, aside: 1.1, high: 1.75, fov: 48 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -2.6, right: -5.1, up: 1.3, ahead: -2.9, aside: 0.6, high: 1.6, fov: 55 }));
     },
     duck: false,
     dress({ race, you, hud }) {
@@ -78,15 +94,20 @@ export const SCENES = {
 
   above: {
     frame(camera, race, query) {
-      const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: 52, z: 236, y: 156, tx: 46, ty: 2, tz: 4, fov: 50 });
+      const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: -26, z: 256, y: 124, tx: 38, ty: 0, tz: 2, fov: 48 });
       camera.position.set(x, y, z);
       camera.lookAt(tx, ty, tz);
       camera.fov = fov;
       camera.updateProjectionMatrix();
     },
     duck: false,
-    dress({ race, you, view, hud }) {
-      view.view.shared.uOwnerTint.value = 1;
+    focus: () => ({ x: 0, y: 14, z: -10 }),
+    dress({ race, you, view, hud, camera, query }) {
+      view.view.lamp.setSpan(185);
+      view.view.shared.uOwnerTint.value = tuned(query, { tint: 0.8 }).tint;
+      const boards = gapBoards(race, you, camera, tuned(query, { board: 0.056 }).board);
+      boards.face(camera);
+      view.scene.add(boards.group);
       view.view.shared.uHazeDensity.value *= 0.25;
       view.scene.fog.density *= 0.25;
       hud.root.classList.add('off');

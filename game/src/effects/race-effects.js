@@ -50,10 +50,10 @@ export class RaceEffects {
       const p = model.root.localToWorld(new THREE.Vector3(side * (0.9 + random() * 1.1), 0.35 + random() * 0.6, -0.2 - random() * 1.4));
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 0.9, vz: kart.vz * 0.5, size: 0.3 + random() * 0.3, grow: 1.1, colour: POLLEN, alpha: 0.09, life: 0.5 + random() * 0.5 });
     }
-    if (model.kit.smokeAt && random() < dt * (kart.mower.id === 'lady' ? 14 : 5)) {
+    if (model.kit.smokeAt && random() < dt * (kart.mower.id === 'lady' ? 38 : 5)) {
       const p = model.root.localToWorld(new THREE.Vector3(...model.kit.smokeAt));
       const steam = kart.mower.id === 'lady';
-      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 1.3, vz: kart.vz * 0.5, size: steam ? 0.15 : 0.06, grow: steam ? 0.7 : 0.4, colour: steam ? STEAM : SMOKE, alpha: steam ? 0.5 : 0.2, life: steam ? 1.2 : 0.6 });
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 1.3, vz: kart.vz * 0.5, size: steam ? 0.15 : 0.06, grow: steam ? 0.7 : 0.4, colour: steam ? STEAM : SMOKE, alpha: steam ? 0.24 : 0.2, life: steam ? 1.2 : 0.6 });
     }
     if (kart.spin > 0 && random() < dt * 58) this.stars(kart, 1);
   }

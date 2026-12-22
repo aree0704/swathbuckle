@@ -9,6 +9,7 @@ import { MowerModel } from '../mowers/mower-model.js';
 import { CourseEdge, buntingRun } from '../scenery/course-edge.js';
 import { FinishArch } from '../scenery/finish-arch.js';
 import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
+import { layRoundBales } from '../scenery/round-bales.js';
 import { SeedCrates } from '../scenery/seed-crates.js';
 import { plantTrees } from '../scenery/trees.js';
 import { clamp } from '../maths/scalars.js';
@@ -29,7 +30,7 @@ export class RaceView {
     this.crates = new SeedCrates(race.crates);
     this.landmark = placeLandmark(field);
     this.trees = plantTrees(field, field.plan.seed ?? 1);
-    scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees);
+    scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field));
     if (this.landmark) scene.add(this.landmark);
     for (const mesh of startBunting(field)) scene.add(mesh);
     this.effects = new RaceEffects(this.view, field.crop);

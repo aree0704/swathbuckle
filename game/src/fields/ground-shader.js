@@ -58,7 +58,13 @@ varying float vLift;
 vec3 pastureAt(vec2 xz, float away) {
   float broad = fbm(xz * 0.035);
   float fine = valueNoise(xz * 1.7) * 0.6 + valueNoise(xz * 5.3) * 0.4;
-  vec3 c = mix(uPasture, uPastureDry, smoothstep(0.35, 0.75, broad));
+  vec3 c = mix(uPasture, uPastureDry, smoothstep(0.42, 0.85, broad) * 0.7);
+  // Hay was made here: pale and dark rows as the tractor turned, with a thin line of leavings between them.
+  float row = (xz.x * 0.949 + xz.y * 0.315 + (valueNoise(xz * 0.03) - 0.5) * 5.0) / 5.25;
+  float swath = smoothstep(0.38, 0.62, abs(fract(row * 0.5) * 2.0 - 1.0));
+  float leavings = smoothstep(0.1, 0.02, abs(fract(row) - 0.5)) * smoothstep(0.35, 0.6, valueNoise(xz * 0.7));
+  c *= 0.86 + 0.26 * swath;
+  c = mix(c, uPastureDry * 1.15, leavings * 0.4);
   return c * (0.8 + 0.36 * mix(fine, 0.5, smoothstep(40.0, 160.0, away)));
 }
 
@@ -106,7 +112,7 @@ void main() {
     if (who > 0 && who < 9) {
       float l = dot(lawn, vec3(0.3, 0.6, 0.1));
       // Faint underfoot, clearer across the valley, where the lanes are read as a drawing.
-      lawn = mix(lawn, uOwnerColor[who] * (0.35 + l * 1.6), uOwnerTint * mix(0.45, 1.3, smoothstep(25.0, 120.0, away)));
+      lawn = mix(lawn, uOwnerColor[who] * (0.35 + l * 1.6), uOwnerTint * mix(0.22, 1.3, smoothstep(25.0, 120.0, away)));
     }
     float tuft = fbm(xz * vec2(0.9, 1.3));
     float fine = valueNoise(xz * 3.1) * 0.55 + valueNoise(xz * 7.7) * 0.45;
