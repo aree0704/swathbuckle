@@ -22,7 +22,7 @@ export class SunLamp {
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 2.2;
     this.setSpan(46);
-    this.sky = new THREE.HemisphereLight(new THREE.Color(day.sky), new THREE.Color('#8a7d4a'), day.fill * Math.PI * 0.42);
+    this.sky = new THREE.HemisphereLight(new THREE.Color(day.sky), new THREE.Color('#b8b070'), day.fill * Math.PI * 0.68);
     this.group = new THREE.Group();
     this.group.add(this.sun, this.sun.target, this.sky);
   }

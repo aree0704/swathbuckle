@@ -5,21 +5,24 @@ import { chooseLine } from './choose-line.js';
 import { TEMPERAMENTS } from './temperaments.js';
 import { takesGap } from './weigh-gap.js';
 
-const PACE = { easy: 0.93, fair: 0.985, hard: 1.02 };
+const PACE = { easy: 0.91, fair: 0.97, hard: 1.02 };
+const WAIT = { easy: 0.34, fair: 0.24, hard: 0.06 };
+const HURRY = { easy: 0, fair: 0.03, hard: 0.05 };
 
 export function makeRivalDriver(mower, seed, level = 'fair') {
   const mind = { ...TEMPERAMENTS[mower.id], side: 0, aim: 0, think: 0, gap: null, gapSeen: -1, itemHold: 0, stuck: 0, back: 0, roll: makeRandom(seed * 131 + mower.number * 17) };
   mind.side = mind.line;
   mind.aim = null;
-  const driver = (kart, race, dt) => driveRival(kart, race, dt, mind, PACE[level] ?? 1);
+  mind.patience = ((seed * 5 + mower.number * 3) % 8) / 7;
+  const driver = (kart, race, dt) => driveRival(kart, race, dt, mind, level);
   driver.mind = mind;
   return driver;
 }
 
-function driveRival(kart, race, dt, mind, pace) {
+function driveRival(kart, race, dt, mind, level) {
   const { input } = kart;
   const { path } = race.field;
-  kart.pace = pace * (0.985 + mind.skill * 0.02) * catchUp(kart, race);
+  kart.pace = (PACE[level] ?? 1) * (0.985 + mind.skill * 0.02) * catchUp(kart, race, mind, level);
   mind.aim ??= race.sideOf(kart);
   mind.think -= dt;
   if (mind.think <= 0) {
@@ -49,12 +52,14 @@ function driveRival(kart, race, dt, mind, pace) {
   backOut(kart, race, mind, dt);
 }
 
-// A gentle hand on the reins: the leader eases a little, the tail finds a little.
-function catchUp(kart, race) {
+// A hand on the reins: whoever is well ahead of you eases off, whoever is behind finds a little.
+// They do not all wait alike, so there is always somebody to pass and somebody hard to catch.
+function catchUp(kart, race, mind, level) {
   const you = race.you;
   if (!you || you === kart || you.finished) return 1;
   const ahead = kart.travel - you.travel;
-  return 1 - clamp(ahead / 160, -0.045, 0.04);
+  if (ahead < 0) return 1 + clamp(-ahead / 160, 0, HURRY[level] ?? 0.04);
+  return 1 - (WAIT[level] ?? 0.1) * (0.4 + mind.patience * 0.85) * clamp((ahead - 4) / 40, 0, 1);
 }
 
 function bendAhead(path, step, from, to) {

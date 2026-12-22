@@ -1,4 +1,4 @@
-# SWATHBUCKLE: tall grass is slow, so mow your own shortcut - 1,005 fields all raced to the finish, 8 mowers, 8 items, every swath stays cut for 3 laps
+# SWATHBUCKLE: tall grass is slow, so mow your own shortcut - 1,000 fields all raced to the finish, 8 mowers, 8 items, every swath stays cut for 3 laps
 
 A kart racer on ride-on mowers, played in the browser. The grass is the track.
 
@@ -41,6 +41,8 @@ Press the throttle just before the flag drops for a clean start.
 - **Time trial**: alone, and the lanes of your last run are still cut when you start the next. Each run is quicker because of the one before.
 - **Today's field**: the same numbered field for everybody, a new one every day.
 
+Options set the rivals to easy, fair or hard. On fair, a beginner who only holds the throttle, follows the cut lanes and bursts a full bag comes home a few seconds behind the winner; drifting and hidden gaps win those seconds back. `node tools/plain-driver.mjs fair` measures it.
+
 ## Twelve fields, twelve crops
 
 The crop changes how the rule plays.
@@ -60,7 +62,7 @@ The crop changes how the rule plays.
 | Fern Hollow | bracken | 62 / 33 | Two passes to open a lane, and no kind bends |
 | Frost Furlong | frost rye | 61 / 36 | A fresh lane is slick with frost |
 
-Beyond them are **993 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 1,000 numbers, seven failed and are left out. `node tools/prove-numbers.mjs 1 250` repeats that proof.
+Beyond them are **988 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 1,001 numbers, 13 failed and are left out. `node tools/prove-numbers.mjs 1 250` repeats that proof.
 
 ## Eight mowers
 
