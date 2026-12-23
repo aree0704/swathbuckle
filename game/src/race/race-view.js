@@ -10,6 +10,7 @@ import { CourseEdge, buntingRun } from '../scenery/course-edge.js';
 import { FinishArch } from '../scenery/finish-arch.js';
 import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
 import { GapPosts } from '../scenery/gap-posts.js';
+import { chalkGridBays } from '../scenery/grid-bays.js';
 import { layRoundBales } from '../scenery/round-bales.js';
 import { SeedCrates } from '../scenery/seed-crates.js';
 import { Spectators } from '../scenery/spectators.js';
@@ -37,7 +38,7 @@ export class RaceView {
     this.crowd = new Spectators(field, field.plan.seed ?? 1);
     scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field), this.crowd.group, buildVillage(field, field.plan.seed ?? 1));
     this.gapPosts = new GapPosts(field);
-    scene.add(this.gapPosts.group, speedBoard(field));
+    scene.add(this.gapPosts.group, speedBoard(field), chalkGridBays(field, race.karts.length));
     if (this.landmark) scene.add(this.landmark);
     for (const mesh of startBunting(field)) scene.add(mesh);
     this.effects = new RaceEffects(this.view, field.crop);
