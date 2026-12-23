@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeRandom } from '../maths/random.js';
 import { AirLife } from './air-life.js';
+import { BagJet } from './bag-jet.js';
 import { ClippingsJet } from './clippings-jet.js';
 import { LeafCloud } from './leaf-cloud.js';
 import { PuffCloud } from './puff-cloud.js';
@@ -10,8 +11,6 @@ const color = (hex) => new THREE.Color(hex);
 const DUST = color('#d9c48a');
 const POLLEN = color('#c9d873');
 const CHAFF = color('#e6e29a');
-const JUICE = color('#6f9a34');
-const PULP = color('#3f7426');
 const STEAM = color('#f4f4f2');
 const SMOKE = color('#8d8b88');
 const SPRAY = color('#d8efff');
@@ -31,6 +30,7 @@ export class RaceEffects {
     this.air = new AirLife(this.random);
     view.scene.add(this.leaves.mesh, this.puffs.mesh, this.air.group);
     this.heightAt = view.field.land.heightAt;
+    this.bagJet = new BagJet(this.leaves, this.puffs, this.heightAt, this.random);
     this.party = 0;
   }
 
@@ -50,15 +50,7 @@ export class RaceEffects {
     }
     if (!yours && away < 45 && kart.grounded) this.deckDust(kart, model, moving, dt);
     if (yours) this.leaves.carry.set(kart.vx, 0, kart.vz);
-    // The bag bursts: a rolling cloud of chaff with the sun in it, under the flying blades.
-    if (kart.bursting) for (let n = 130 * dt * thin + random(); n >= 1; n--) {
-      const [bx, by, bz] = model.kit.bag.at;
-      const p = model.root.localToWorld(new THREE.Vector3(bx + (random() - 0.5) * 0.6, by - 0.05, bz - 0.5));
-      const back = 0.42 + random() * 0.2;
-      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 2, vy: 1.4 + random() * 5.6, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.055, life: 0.4 + random() * 0.55 });
-      // Chopped so fine and packed so close that you cannot see through it: the root of the jet, gone in a moment.
-      for (let k = 0; k < 2; k++) this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5 + (random() - 0.5) * 4.4, vy: 1.5 + random() * 7.5, vz: kart.vz * 0.5 + (random() - 0.5) * 4.4, size: 0.24 + random() * 0.26, grow: 1.9, colour: random() < 0.5 ? PULP : JUICE, alpha: 0.5, solid: 1, life: 0.3 + random() * 0.45 });
-    }
+    if (kart.bursting) this.bagJet.blow(kart, model, dt, thin);
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {
       const side = kart.drift.side ? kart.drift.side : Math.sign(model.kit.deck.chuteAt[0]) || 1;
@@ -131,7 +123,7 @@ export class RaceEffects {
     const { random } = this;
     for (let i = 0; i < count; i++) {
       const [px, pz] = [x + (random() - 0.5) * width, z + (random() - 0.5) * width * 0.6];
-      this.leaves.throw({ x: px, y: y + random() * 5, z: pz, floor: this.heightAt(px, pz) + 0.09, lies: true, vx: (random() - 0.5) * 3, vy: random() * 2, vz: (random() - 0.5) * 3, size: 0.13 + random() * 0.13, slim: 0.62, colour: CONFETTI[Math.floor(random() * CONFETTI.length)], life: 4 + random() * 3, drag: 1.9, fall: 0.22 });
+      this.leaves.throw({ x: px, y: y + random() * 5, z: pz, floor: this.heightAt(px, pz) + 0.09, lies: 14, vx: (random() - 0.5) * 3, vy: random() * 2, vz: (random() - 0.5) * 3, size: 0.13 + random() * 0.13, slim: 0.62, colour: CONFETTI[Math.floor(random() * CONFETTI.length)], life: 4 + random() * 3, drag: 1.9, fall: 0.22 });
     }
   }
 
