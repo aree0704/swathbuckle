@@ -13,10 +13,10 @@ export const ROSETTES = [
   { colour: 'yellow', paint: '#f2b90f', within: 1.06 },
 ];
 
-/** Three laps at the pace of cut road, in seconds. */
+/** Three laps at the pace of cut road, in seconds; a tenth more where the crop only opens at the second cut. */
 export function parTime(plan, length) {
-  const { road } = CROPS[plan.crop];
-  return (LAPS * length) / (road / 3.6);
+  const { road, cuts } = CROPS[plan.crop];
+  return ((LAPS * length) / (road / 3.6)) * (cuts > 1 ? 1.1 : 1);
 }
 
 /** A rosette as a small drawing: pleats, a middle and two tails. An empty one is only an outline to fill. */
