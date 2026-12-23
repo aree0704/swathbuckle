@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FIELD_SIZE, countryHeight } from '../fields/land.js';
 import { makeRandom } from '../maths/random.js';
 import { plantHedgerows } from './hedgerows.js';
+import { leafSpray } from './leaf-spray.js';
 
 const KINDS = {
   oak: { trunk: 1.6, blobs: 9, spread: 2.5, crown: 1.55, tall: 0.9, leaf: 0.42, clumps: 70, colour: ['#2f5a1b', '#7fa838'] },
@@ -16,7 +17,7 @@ const KINDS = {
 const WOODS = [['oak', 'oak', 'beech'], ['lime', 'lime', 'oak'], ['fir', 'fir', 'fir', 'beech'], ['beech', 'oak', 'bush'], ['oak', 'lime', 'bush']];
 
 // The four corners of a clump, as shares of its size across and along.
-const CLUMP = [[1.2, -0.3], [0.24, 1.2], [-1.2, 0.36], [-0.36, -1.2]];
+const CLUMP = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
 
 export function treeGeometry(kindName, seed, thin = 1) {
   const kind = KINDS[kindName];
@@ -79,7 +80,7 @@ export function treeGeometry(kindName, seed, thin = 1) {
       whole.copy(p).sub(middle).normalize().multiplyScalar(0.55).addScaledVector(n, 0.6).normalize();
       u.set(random() - 0.5, random() - 0.5, random() - 0.5).cross(n).normalize();
       v.crossVectors(n, u).addScaledVector(n, (random() - 0.5) * 0.9).normalize();
-      const size = kind.leaf * (0.75 + random() * 0.6) / Math.sqrt(thin);
+      const size = kind.leaf * (1.15 + random() * 0.7) / thin ** 0.38;
       const high = THREE.MathUtils.clamp((p.y - middle.y) / (kind.crown + kind.tall) + 0.5, 0, 1);
       shade.copy(dark).lerp(light, high * 0.75 + (deep - 0.84) * 1.0 + (random() - 0.5) * 0.24);
       const first = position.length / 3;
@@ -108,30 +109,21 @@ export function treeGeometry(kindName, seed, thin = 1) {
   return geometry;
 }
 
-// Each clump is one card, cut into single leaves where it is near enough to tell: a leaf to a cell, each at its own slant.
+// Each clump is one card with a spray of leaves on it; bark, hedges and the dark heart have no card and stay solid.
 const LEAVES = /* glsl */ `
-if (vLeaf.z > 0.5) {
-  vec2 spot = vLeaf.xy * 2.6 + vLeaf.z * 3.7;
-  float grain = max(length(dFdx(spot)), length(dFdy(spot)));
-  vec2 cell = floor(spot);
-  vec2 pick = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
-  float slant = pick.x * 6.283;
-  vec2 own = mat2(cos(slant), sin(slant), -sin(slant), cos(slant)) * (fract(spot) - 0.5);
-  float outside = length(own * vec2(1.0, 2.0 + pick.y)) + 0.16 * max(own.x, 0.0) - 0.5;
-  if (outside > smoothstep(0.18, 0.5, grain)) discard;
-  float close = 1.0 - smoothstep(0.12, 0.45, grain);
-  diffuseColor.rgb *= 1.0 + close * (0.55 * (pick.y - 0.4) - 0.3 * smoothstep(0.05, 0.0, abs(own.y)));
-}`;
+vec4 spray = texture2D(uSpray, vLeaf.xy * 0.5 + 0.5);
+if (vLeaf.z > 0.5) diffuseColor *= vec4(vec3(0.36 + 0.9 * spray.r), spray.a);`;
 
 /** One material for all foliage; both faces take the light of the crown they belong to. */
 export function foliageMaterial() {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSpray = { value: leafSpray() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 leaf;\nvarying vec3 vLeaf;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = leaf;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uSpray;\nvarying vec3 vLeaf;')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${LEAVES}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
   };
