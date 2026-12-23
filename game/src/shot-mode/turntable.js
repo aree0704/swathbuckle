@@ -26,10 +26,10 @@ export function showTurntable(renderer, query) {
   floor.receiveShadow = true;
   scene.add(floor);
   const turns = (query.get('turns') ?? '-0.5,1.1,2.64,3.9').split(',').map(Number);
-  const columns = ids.length === 1 ? 2 : turns.length;
+  const columns = Number(query.get('columns') ?? (ids.length === 1 ? 2 : turns.length));
   const spots = ids.flatMap((id) => turns.map((turn) => ({ id, turn })));
   const rows = Math.ceil(spots.length / columns);
-  const stepX = 4.1;
+  const stepX = turns.length === 1 ? 2.9 : 4.1;
   const stepZ = 4.4;
   const wave = Number(query.get('pose') ?? 0);
   spots.forEach(({ id, turn }, i) => {

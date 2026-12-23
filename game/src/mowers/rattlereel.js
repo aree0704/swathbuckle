@@ -44,6 +44,7 @@ export default {
     const reel = makeReel(PAINTS, { width: 1.36, radius: 0.27 });
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.88, 0.8], size: 0.34, tip: 0.35 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.37, width: 0.26, rim: 'paint' }), at: [0.56, 0.37, -0.72] },

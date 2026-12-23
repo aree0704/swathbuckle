@@ -15,6 +15,7 @@ export class MowerModel {
     this.kit = kit;
     this.sprung.add(kit.body);
     if (kit.sideNumber) this.paintSides(kit.sideNumber);
+    if (kit.noseNumber) this.paintNose(kit.noseNumber);
     this.wheels = kit.wheels.map((spec) => this.fitWheel(spec));
     if (kit.deck) {
       kit.deck.group.position.set(...kit.deck.at);
@@ -37,7 +38,9 @@ export class MowerModel {
     this.lean = 0;
     this.pitch = 0;
     this.spin = 0;
-    this.shake = 0;
+    this.shock = 0;
+    this.rush = 0;
+    this.gaze = 0;
   }
 
   /** The racing number on both flanks, where the hood has room for it. */
@@ -51,6 +54,16 @@ export class MowerModel {
     }
   }
 
+  /** And once on the nose, for whoever is about to be passed. `tip` leans the plate back. */
+  paintNose({ at, size, tip = 0 }) {
+    const plate = numberPlate(this.mower.number, this.mower.colour);
+    plate.position.set(...at);
+    plate.rotation.x = -tip;
+    plate.scale.setScalar(size);
+    plate.material.side = THREE.DoubleSide;
+    this.sprung.add(plate);
+  }
+
   fitWheel(spec) {
     const holder = new THREE.Group();
     holder.position.set(...spec.at);
@@ -59,7 +72,10 @@ export class MowerModel {
     return { ...spec, holder, radius: spec.object.userData.radius };
   }
 
-  /** state: {steer, speed, side (drift slip, -1..1), fill, time, rough, cheer}. */
+  /**
+   * state: {steer, speed, side (drift slip, -1..1), fill, time, rough, cheer, look (radians the head is turned),
+   * shock (0..1, just hit or in the air), rush (0..1, on the bag boost)}.
+   */
   pose(state, dt) {
     const { kit } = this;
     const turn = clamp(state.steer, -1, 1);
@@ -84,11 +100,18 @@ export class MowerModel {
     kit.bag.group.rotation.x = Math.sin(state.time * 13) * 0.02 * (0.3 + jitter);
 
     const { driver } = this;
-    driver.torso.rotation.z = -this.lean * 2.9 + turn * 0.1;
-    driver.torso.rotation.x = 0.1 + this.pitch * 1.5 - (state.push ?? 0) * 0.12;
-    driver.head.rotation.y = -turn * 0.42 + (state.look ?? 0);
+    this.shock = ease(this.shock, state.shock ?? 0, 14, dt);
+    this.rush = ease(this.rush, state.rush ?? 0, 6, dt);
+    this.gaze = ease(this.gaze, clamp(-turn * 0.42 + (state.look ?? 0), -1.25, 1.25), 7, dt);
+    driver.torso.rotation.z = -this.lean * 3.4 + turn * 0.16 + Math.sin(state.time * 19) * 0.16 * this.shock;
+    driver.torso.rotation.x = 0.1 + this.pitch * 1.5 - (state.push ?? 0) * 0.12 + this.rush * 0.2 - this.shock * 0.34;
+    driver.hips.position.y = this.shock * 0.09;
+    driver.head.rotation.y = this.gaze;
+    driver.head.rotation.x = -this.rush * 0.16 + this.shock * 0.14;
     driver.head.rotation.z = this.lean * 1.2;
-    reachFor(driver, -turn * 0.75, state.cheer ?? 0);
+    driver.setMood(state.cheer > 0.3 ? 'cheer' : this.shock > 0.35 ? 'shout' : this.rush > 0.4 || Math.abs(state.side) > 0.4 ? 'grit' : 'drive');
+    reachFor(driver, -turn * 0.75, state.cheer ?? 0, this.shock * (this.mower.number % 2 ? 1 : -1));
+    kit.deck?.belt?.userData.run(dt * (state.idle ? 0.5 : 2.4));
     this.pennant.userData.flutter(state.time, state.speed);
   }
 

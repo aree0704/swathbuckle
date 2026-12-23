@@ -52,7 +52,7 @@ export class LeafCloud {
           // Blades fly point first, and a fast one leaves a streak as long as its way in a short exposure.
           vec3 rush = move - uCarry;
           float fast = length(rush);
-          vec3 tip = normalize(m[1] * 1.6 + rush * 0.17 * blade);
+          vec3 tip = normalize(m[1] * 1.6 + rush * 0.26 * blade);
           float streak = 1.0 + blade * min(fast * 0.06, 1.2);
           local.x *= 1.0 / sqrt(streak);
           // Turned half towards the eye, so that a cloud of blades is never a cloud of thin edges.

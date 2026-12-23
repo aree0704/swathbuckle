@@ -2,12 +2,18 @@
 import * as THREE from 'three';
 import { FIELD_SIZE, countryHeight } from '../fields/land.js';
 import { makeRandom } from '../maths/random.js';
+import { plantHedgerows } from './hedgerows.js';
 
 const KINDS = {
-  oak: { trunk: 1.7, blobs: 8, spread: 1.9, crown: 1.75, tall: 1.0, leaf: 0.42, clumps: 74, colour: ['#2f5a1b', '#7fa838'] },
+  oak: { trunk: 1.6, blobs: 9, spread: 2.5, crown: 1.55, tall: 0.9, leaf: 0.42, clumps: 70, colour: ['#2f5a1b', '#7fa838'] },
+  lime: { trunk: 1.5, blobs: 9, spread: 1.25, crown: 1.6, tall: 3.4, taper: 0.35, leaf: 0.4, clumps: 66, colour: ['#2c5220', '#6f9a3a'] },
+  beech: { trunk: 1.2, blobs: 8, spread: 1.8, crown: 1.7, tall: 2.1, taper: 0.25, leaf: 0.4, clumps: 66, colour: ['#4a5a1c', '#a8ac42'] },
   poplar: { trunk: 1.0, blobs: 7, spread: 0.35, crown: 0.95, tall: 5.6, leaf: 0.36, clumps: 66, colour: ['#35601f', '#8fae44'] },
+  fir: { trunk: 0.9, blobs: 8, spread: 0.12, crown: 1.55, tall: 5.4, taper: 0.88, leaf: 0.38, clumps: 56, colour: ['#1c3a20', '#4c7440'] },
   bush: { trunk: 0.1, blobs: 5, spread: 0.9, crown: 0.95, tall: 0.35, leaf: 0.32, clumps: 60, colour: ['#2e5a1c', '#74a034'] },
 };
+// Which trees keep company: a wood is mostly one kind, with a stranger or two.
+const WOODS = [['oak', 'oak', 'beech'], ['lime', 'lime', 'oak'], ['fir', 'fir', 'fir', 'beech'], ['beech', 'oak', 'bush'], ['oak', 'lime', 'bush']];
 
 export function treeGeometry(kindName, seed, thin = 1) {
   const kind = KINDS[kindName];
@@ -41,7 +47,7 @@ export function treeGeometry(kindName, seed, thin = 1) {
     const a = i * 2.4 + random() * 0.6;
     const t = i / Math.max(1, kind.blobs - 1);
     const out = kind.spread * (i === 0 ? 0 : 0.55 + random() * 0.45) * (kind.tall > 2 ? 1 : 1 - t * 0.35);
-    blobs.push({ at: new THREE.Vector3(Math.cos(a) * out, kind.trunk + kind.crown * 0.55 + kind.tall * t + (kind.tall > 2 ? 0 : random() * 0.7), Math.sin(a) * out), r: kind.crown * (0.62 + random() * 0.36) * (kind.tall > 2 ? 1 - t * 0.55 : 1) });
+    blobs.push({ at: new THREE.Vector3(Math.cos(a) * out, kind.trunk + kind.crown * 0.55 + kind.tall * t + (kind.tall > 2 ? 0 : random() * 0.7), Math.sin(a) * out), r: kind.crown * (kind.tall > 5 ? 0.8 : 0.62 + random() * 0.36) * (kind.tall > 2 ? 1 - t * (kind.taper ?? 0.55) : 1) });
   }
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
@@ -107,34 +113,52 @@ export function plantTrees(field, seed) {
   const random = makeRandom(seed * 53 + 9);
   const material = foliageMaterial();
   const { corridor, land, plan } = field;
-  const near = { oak: [], poplar: [], bush: [] };
-  const far = { oak: [], poplar: [], bush: [] };
+  const near = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, []]));
+  const far = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, []]));
   const landmark = plan.landmark?.at ?? [999, 999];
-  const wantNear = plan.trees?.near ?? 46;
-  for (let i = 0; i < wantNear * 8 && near.oak.length + near.poplar.length + near.bush.length < wantNear; i++) {
-    const x = random.range(-155, 155);
-    const z = random.range(-155, 155);
-    if (corridor.distanceToEdge(x, z) < 5.5 || Math.hypot(x - landmark[0], z - landmark[1]) < 15) continue;
-    if ((plan.keepClear ?? []).some((c) => Math.hypot(x - c[0], z - c[1]) < c[2])) continue;
-    const pick = random();
-    const kind = pick < 0.45 ? 'oak' : pick < 0.55 ? 'poplar' : 'bush';
-    near[kind].push([x, land.heightAt(x, z), z, random.range(0.9, 1.5) * (kind === 'bush' ? 0.9 : 1.15), random() * 6.28]);
-  }
-  for (let i = 0; i < (plan.trees?.far ?? 520); i++) {
-    // Along hedge lines and in small copses, denser near the field.
-    const a = random() * Math.PI * 2;
-    const r = 175 + random() ** 1.7 * 1300;
-    const cx = Math.cos(a) * r;
-    const cz = Math.sin(a) * r;
-    const group = random() < 0.4 ? random.whole(3, 7) : 1;
+  // Inside the course: a few clumps, each of trees that belong together, with bushes at their feet.
+  let want = plan.trees?.near ?? 46;
+  for (let i = 0; i < 400 && want > 0; i++) {
+    const cx = random.range(-155, 155);
+    const cz = random.range(-155, 155);
+    const wood = random.pick(WOODS);
+    const group = random() < 0.55 ? random.whole(3, 6) : 1;
     for (let k = 0; k < group; k++) {
-      const x = cx + random.range(-1, 1) * 15 * (group > 1 ? 1 : 0);
-      const z = cz + random.range(-1, 1) * 15 * (group > 1 ? 1 : 0);
-      if (Math.abs(x) < FIELD_SIZE / 2 + 4 && Math.abs(z) < FIELD_SIZE / 2 + 4) continue;
-      const kind = random() < 0.7 ? 'oak' : random() < 0.4 ? 'poplar' : 'bush';
-      far[kind].push([x, countryHeight(plan.land, x, z) - 0.3, z, random.range(1.1, 2.1) * (1 + r / 2600), random() * 6.28]);
+      const x = cx + (group > 1 ? random.range(-7, 7) : 0);
+      const z = cz + (group > 1 ? random.range(-7, 7) : 0);
+      if (Math.max(Math.abs(x), Math.abs(z)) > 157 || corridor.distanceToEdge(x, z) < 5.5 || Math.hypot(x - landmark[0], z - landmark[1]) < 15) continue;
+      if ((plan.keepClear ?? []).some((c) => Math.hypot(x - c[0], z - c[1]) < c[2])) continue;
+      const kind = random() < 0.3 ? 'bush' : random.pick(wood);
+      near[kind].push([x, land.heightAt(x, z) - 0.12, z, random.range(0.75, 1.5) * (kind === 'bush' ? 0.9 : 1.1), random() * 6.28]);
+      want--;
     }
   }
+  const outside = (x, z) => Math.abs(x) > FIELD_SIZE / 2 + 4 || Math.abs(z) > FIELD_SIZE / 2 + 4;
+  const grow = (kind, x, z, size) => { if (outside(x, z)) far[kind].push([x, countryHeight(plan.land, x, z) - 0.3, z, size, random() * 6.28]); };
+  // Woods and copses on the hills, denser near the field; lone trees and rows of poplars between them.
+  const share = (plan.trees?.far ?? 520) / 520;
+  for (let i = 0; i < 74 * share; i++) {
+    const a = random() * Math.PI * 2;
+    const r = 185 + random() ** 1.6 * 1250;
+    const wood = random.pick(WOODS);
+    const wide = random.range(8, 30) * (1 + r / 1500);
+    const slant = random() * Math.PI;
+    for (let k = random.whole(4, 15); k > 0; k--) {
+      const u = random.range(-1, 1) * wide;
+      const v = random.range(-1, 1) * wide * 0.4;
+      grow(random.pick(wood), Math.cos(a) * r + u * Math.cos(slant) - v * Math.sin(slant), Math.sin(a) * r + u * Math.sin(slant) + v * Math.cos(slant), random.range(0.95, 1.9) * (1 + r / 2600));
+    }
+  }
+  for (let i = 0; i < 16 * share; i++) {
+    const a = random() * Math.PI * 2;
+    const r = 180 + random() * 620;
+    const slant = random() * Math.PI;
+    for (let k = random.whole(4, 9); k > 0; k--) grow('poplar', Math.cos(a) * r + Math.cos(slant) * k * 8, Math.sin(a) * r + Math.sin(slant) * k * 8, random.range(1.2, 1.6));
+  }
+  // Every so often a hedge has been let grow into a tree.
+  const hedges = plantHedgerows(field, seed, material);
+  for (const s of hedges.spots) if (random() < 0.055) grow(random.pick(['oak', 'oak', 'lime', 'beech']), s.x, s.z, random.range(0.9, 1.6));
+  group.add(hedges.mesh);
   const lay = (spots, geometry, casts) => {
     if (!spots.length) return;
     const mesh = new THREE.InstancedMesh(geometry, material, spots.length);

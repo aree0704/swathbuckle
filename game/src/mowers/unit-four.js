@@ -40,6 +40,7 @@ export default {
     deck.group.scale.set(1, 0.5, 1);
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.69, 0.68], size: 0.3, tip: 0.5 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.39, width: 0.2, rim: 'accent' }), at: [0.78, 0.39, -0.32] },

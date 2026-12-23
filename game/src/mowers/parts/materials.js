@@ -53,6 +53,8 @@ export function makeMaterials(paints) {
     lamp: once('lamp', () => new THREE.MeshStandardMaterial({ color: '#fff3cf', roughness: 0.12, emissive: '#ffdf9a', emissiveIntensity: 0.6 })),
     redLamp: once('redLamp', () => new THREE.MeshStandardMaterial({ color: '#b01208', roughness: 0.2, emissive: '#ff2a12', emissiveIntensity: 0.7 })),
     wood: once('wood', () => weather(new THREE.MeshStandardMaterial({ color: '#8a5a30', roughness: 0.7 }), { dust: 0.2 })),
+    cutGrass: once('cutGrass', () => new THREE.MeshStandardMaterial({ color: '#7fae2a', roughness: 0.85 })),
+    straw: once('straw', () => new THREE.MeshStandardMaterial({ color: '#d9b95a', roughness: 0.85 })),
     glass: once('glass', () => new THREE.MeshPhysicalMaterial({ color: '#9fc6d6', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.35 })),
   };
 }

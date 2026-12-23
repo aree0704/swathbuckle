@@ -10,6 +10,7 @@ const color = (hex) => new THREE.Color(hex);
 const DUST = color('#d9c48a');
 const POLLEN = color('#c9d873');
 const CHAFF = color('#e6e29a');
+const JUICE = color('#9ccb34');
 const STEAM =color('#f4f4f2');
 const SMOKE = color('#8d8b88');
 const SPRAY = color('#d8efff');
@@ -23,7 +24,7 @@ export class RaceEffects {
     this.random = makeRandom(4242);
     const sun = view.shared.uSunColor.value.clone().multiplyScalar(0.62);
     const sky = view.shared.uSkyLight.value.clone().multiplyScalar(0.8);
-    this.leaves = new LeafCloud(8000, view.day.direction, sun, sky);
+    this.leaves = new LeafCloud(9500, view.day.direction, sun, sky);
     this.puffs = new PuffCloud(900);
     this.jet = new ClippingsJet(this.leaves, crop, this.random);
     this.air = new AirLife(this.random);
@@ -48,11 +49,11 @@ export class RaceEffects {
     }
     if (yours) this.leaves.carry.set(kart.vx, 0, kart.vz);
     // The bag bursts: a rolling cloud of chaff with the sun in it, under the flying blades.
-    if (kart.bursting) for (let n = 95 * dt * thin + random(); n >= 1; n--) {
+    if (kart.bursting) for (let n = 130 * dt * thin + random(); n >= 1; n--) {
       const [bx, by, bz] = model.kit.bag.at;
       const p = model.root.localToWorld(new THREE.Vector3(bx + (random() - 0.5) * 0.6, by - 0.05, bz - 0.5));
       const back = 0.42 + random() * 0.2;
-      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 3, vy: 1.2 + random() * 3.2, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.6 ? CHAFF : POLLEN, alpha: 0.26, life: 0.5 + random() * 0.6 });
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 3, vy: 1.2 + random() * 3.2, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.42, life: 0.4 + random() * 0.55 });
     }
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {
@@ -98,8 +99,8 @@ export class RaceEffects {
       spin: () => this.stars(kart, 14),
       baleBurst: () => { this.spray(event.thing.x, kart.y, event.thing.z, STRAW, 420, 8.5, { carry: kart, drag: 0.8 }); this.mist(event.thing.x, kart.y, event.thing.z, DUST, 12, 2, 0.35); },
       regrow: () => { this.spray(event.x, event.y, event.z, this.jet.fresh, 120, 7); this.mist(event.x, event.y, event.z, color('#9fd06a'), 14, 8, 0.28); },
-      molehill: () => this.spray(event.x, event.y, event.z, SOIL, 22, 3.4, { slim: 0.8 }),
-      jolt: () => this.spray(kart.x, kart.y, kart.z, SOIL, 40, 4.5, { slim: 0.8 }),
+      molehill: () => this.spray(event.x, event.y, event.z, SOIL, 70, 4.6, { slim: 0.8 }),
+      jolt: () => { this.spray(kart.x, kart.y, kart.z, SOIL, 130, 6, { slim: 0.8, carry: kart }); this.mist(kart.x, kart.y, kart.z, DUST, 6, 1.4, 0.3); },
       crate: () => this.spray(event.crate.x, event.crate.y + 1.9, event.crate.z, CONFETTI, 46, 4.2, { slim: 0.7, size: 0.13 }),
       burst: () => this.mist(kart.x - Math.sin(kart.heading) * 1.6, kart.y + 0.6, kart.z - Math.cos(kart.heading) * 1.6, color('#c4dc7c'), 8, 0.9, 0.3),
       wet: () => this.mist(kart.x, kart.y, kart.z, SPRAY, 8, 1.6, 0.4),

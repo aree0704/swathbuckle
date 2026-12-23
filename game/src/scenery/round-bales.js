@@ -14,7 +14,9 @@ export function layRoundBales(field) {
   const place = new THREE.Object3D();
   const tone = new THREE.Color();
   spots.forEach(([x, z, turn, size], i) => {
-    place.position.set(x, field.land.heightAt(x, z) + RADIUS * size * 0.93, z);
+    // Settled into the turf on its lower side, so that no bale floats on a slope.
+    const low = Math.min(...[[-0.7, 0], [0.7, 0], [0, -0.7], [0, 0.7]].map(([dx, dz]) => field.land.heightAt(x + dx, z + dz)));
+    place.position.set(x, low + RADIUS * size * 0.9, z);
     place.rotation.y = turn;
     place.scale.setScalar(size);
     place.updateMatrix();

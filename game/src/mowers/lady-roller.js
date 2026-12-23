@@ -52,6 +52,7 @@ export default {
     const deck = makeRotaryDeck(PAINTS, { width: 1.42, depth: 0.6, spindles: 2, chute: 1 });
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.86, 1.14], size: 0.33 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.48, width: 0.24, rim: 'paint', hub: 'brass' }), at: [0.62, 0.48, -0.48] },

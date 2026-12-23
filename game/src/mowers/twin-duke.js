@@ -8,7 +8,7 @@ import { makeWheel } from './parts/wheels.js';
 const PAINTS = { main: '#1746c4', trim: '#f0eee4', accent: '#c9ced4', bag: '#c9c2ae' };
 
 export default {
-  look: { skin: '#8d5a3a', shirt: '#dfe6ee', overalls: '#20304e', hair: '#17110e', hat: 'cap', hatColour: '#1746c4', scarf: '#f2b90f', bandColour: '#f0eee4' },
+  look: { skin: '#8d5a3a', shirt: '#dfe6ee', overalls: '#20304e', hair: '#17110e', moustache: true, hat: 'cap', hatColour: '#1746c4', scarf: '#f2b90f', bandColour: '#f0eee4' },
   build() {
     const b = new Bench(PAINTS);
     b.box('dark', [0.5, 0.16, 1.9], [0, 0.46, -0.2], [0, 0, 0], 0.04);
@@ -42,6 +42,7 @@ export default {
     right.group.position.x = -1.2;
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.84, 0.82], size: 0.38, tip: 0.1 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.44, width: 0.32 }), at: [0.63, 0.44, 0.34] },
@@ -49,7 +50,7 @@ export default {
         { object: makeWheel(PAINTS, { radius: 0.28, width: 0.22 }), at: [0.52, 0.28, -0.86], steer: false },
         { object: makeWheel(PAINTS, { radius: 0.28, width: 0.22 }), at: [-0.52, 0.28, -0.86], steer: false },
       ],
-      deck: { group: left.group, blades: [...left.blades, ...right.blades], at: [0.6, 0.03, 1.28], chuteAt: [-1.35, 0.2, 0] },
+      deck: { group: left.group, blades: [...left.blades, ...right.blades], belt: { userData: { run: (metres) => { left.belt.userData.run(metres); right.belt.userData.run(-metres); } } }, at: [0.6, 0.03, 1.28], chuteAt: [-1.35, 0.2, 0] },
       steering: makeSteering(PAINTS, { at: [0, 1.24, 0.42], radius: 0.18, column: 0.36 }),
       bag: { group: makeGrassBag(PAINTS, [1.12, 0.66, 0.6], 2), at: [0, 1.22, -1.5] },
       driverAt: [0, 1.03, -0.02],

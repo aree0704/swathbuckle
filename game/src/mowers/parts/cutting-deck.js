@@ -1,6 +1,8 @@
 // The cutting deck: a pressed steel shell with spinning blades beneath and a chute that throws the clippings.
 import * as THREE from 'three';
 import { Bench } from './bench.js';
+import { makeDeckBelt } from './deck-belt.js';
+import { stickGrass } from './stuck-grass.js';
 
 /** A rotary deck `width` wide and `depth` long, at the origin on the ground. Returns {shell, blades}. */
 export function makeRotaryDeck(paints, { width, depth = 0.72, spindles = 2, chute = 1, colour = 'paint' }) {
@@ -31,7 +33,10 @@ export function makeRotaryDeck(paints, { width, depth = 0.72, spindles = 2, chut
     bench.lathe('steel', [[0.05, 0.35], [0.05, 0.385], [0.028, 0.39], [0.001, 0.39]], { at: [x, 0, 0] }, 12);
     for (let k = 0; k < 4; k++) bench.add('steel', new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6), { at: [x + Math.cos(k * 1.57 + 0.78) * step * 0.22, 0.326, Math.sin(k * 1.57 + 0.78) * step * 0.22] });
   }
-  if (spindles > 1) for (const z of [-0.085, 0.085]) bench.box('rubber', [width * 0.62, 0.02, 0.016], [0, 0.345, z], [0, 0, 0], 0.005);
+  stickGrass(bench, { at: [0, 0.302, depth * 0.3], size: [width * 0.9, depth * 0.3], count: Math.round(width * 58), seed: Math.round(width * 100), droop: 0.3 });
+  stickGrass(bench, { at: [0, 0.302, -depth * 0.3], size: [width * 0.9, depth * 0.26], count: Math.round(width * 26), seed: Math.round(width * 100) + 1 });
+  // Yellow and black warning strip along the front lip, scuffed where it meets the stalks.
+  for (let k = 0; k < 9; k++) bench.box(k % 2 ? 'dark' : 'trim', [width * 0.055, 0.03, 0.012], [(k - 4) * width * 0.056, 0.2, depth * 0.545 + 0.04 - (spindles > 1 && Math.abs(k - 4) < 2 ? 0.05 : 0)], [0, 0, 0.35], 0.004);
   for (const x of [-w * 0.72, w * 0.72]) {
     bench.box('steel', [0.03, 0.2, 0.05], [x, 0.24, depth * 0.56]);
     bench.add('rubber', new THREE.CylinderGeometry(0.075, 0.075, 0.05, 18), { at: [x, 0.08, depth * 0.62], turn: [0, 0, Math.PI / 2] });
@@ -44,17 +49,21 @@ export function makeRotaryDeck(paints, { width, depth = 0.72, spindles = 2, chut
     for (const z of [-0.2, 0, 0.2]) bench.box('trim', [0.05, 0.006, 0.05], [x + chute * 0.09, 0.236, z * depth], [0, 0.78, -chute * 0.32], 0.002);
   }
   const group = bench.weld();
+  const belt = spindles > 1 ? makeDeckBelt(w - step * 0.5, step * 0.13, 0.352) : null;
+  if (belt) group.add(belt);
   const blades = [];
   for (let s = 0; s < spindles; s++) {
     const bladeBench = new Bench(paints);
     bladeBench.box('steel', [step * 0.96, 0.014, 0.07], [0, 0, 0], [0, 0, 0], 0.004);
+    // The pulley cap turns with the blade, so you can see from above that it is live.
+    for (const a of [0, Math.PI / 2]) bladeBench.box('steel', [step * 0.17, 0.014, 0.026], [0, 0.312, 0], [0, a, 0], 0.004);
     const blade = bladeBench.weld();
     blade.position.set(-w + step * (s + 0.5), 0.09, 0);
     blade.rotation.y = s * 0.8;
     group.add(blade);
     blades.push(blade);
   }
-  return { group, blades, chuteAt: [chute * (w + 0.25), 0.2, 0] };
+  return { group, blades, belt, chuteAt: [chute * (w + 0.25), 0.2, 0] };
 }
 
 /** An old-fashioned reel: steel blades twisted round a drum between two side plates. */

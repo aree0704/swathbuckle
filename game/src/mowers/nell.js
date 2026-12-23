@@ -3,6 +3,7 @@ import { Bench } from './parts/bench.js';
 import { makeRotaryDeck } from './parts/cutting-deck.js';
 import { addExhaust, addLamp, addSeat, addTailLamps, addVents, makeSteering } from './parts/fittings.js';
 import { makeGrassBag } from './parts/grass-bag.js';
+import { stickGrass } from './parts/stuck-grass.js';
 import { makeWheel } from './parts/wheels.js';
 
 const PAINTS = { main: '#c81d12', trim: '#f4ead0', accent: '#2b2f2c', bag: '#d8c79c' };
@@ -25,6 +26,17 @@ export default {
     for (let k = 0; k < 7; k++) b.box('dark', [0.034, 0.25, 0.03], [-0.15 + k * 0.05, 0.71, 1.202], [0.02, 0, 0], 0.01);
     for (const x of [-0.2, 0.2]) addLamp(b, [x, 0.95, 1.17], 0.07);
     b.ball('brass', 0.032, [0, 1.09, 1.0], [1, 1.3, 1]);
+    // Where the hood opens: a gap all round, two catches and the bolts that hold the nose on.
+    b.boxes('dark', [0.006, 0.36, 0.007], [0.271, 0.76, 0.98], [0.06, 0, 0], 0.002);
+    b.box('dark', [0.53, 0.006, 0.008], [0, 1.056, 0.955], [0.3, 0, 0], 0.002);
+    b.boxes('dark', [0.006, 0.007, 0.86], [0.271, 0.575, 0.6], [0, 0, 0], 0.002);
+    for (const z of [0.34, 0.86]) {
+      b.boxes('rubber', [0.014, 0.1, 0.034], [0.277, 0.585, z], [0, 0, 0], 0.006);
+      b.boxes('chrome', [0.018, 0.022, 0.05], [0.279, 0.622, z], [0, 0, 0], 0.006);
+    }
+    for (const y of [0.62, 0.92]) b.boxes('steel', [0.012, 0.026, 0.026], [0.276, y, 1.05], [0.6, 0, 0], 0.005);
+    stickGrass(b, { at: [0, 0.488, 1.2], size: [0.96, 0.08], count: 44, seed: 5, droop: 0.4 });
+    for (const s of [-1, 1]) stickGrass(b, { at: [s * 0.56, 0.94, -0.42], size: [0.32, 0.34], count: 22, seed: 8 + s });
     b.box('dark', [1.02, 0.09, 0.1], [0, 0.44, 1.2], [0, 0, 0], 0.035);
     b.boxes('steel', [0.06, 0.05, 0.2], [0.14, 0.44, 1.12]);
     addExhaust(b, [[0.24, 0.78, 0.86], [0.37, 0.8, 0.86], [0.4, 0.98, 0.86], [0.4, 1.36, 0.85]], 0.034);
@@ -57,6 +69,7 @@ export default {
     return {
       body: b.weld(),
       sideNumber: { at: [0.281, 0.735, 0.41], size: 0.3 },
+      noseNumber: { at: [0, 0.72, 1.245], size: 0.31 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.42, width: 0.32 }), at: [0.57, 0.42, -0.55] },
@@ -68,7 +81,7 @@ export default {
       steering: makeSteering(PAINTS, { at: [0, 1.2, 0.02], radius: 0.18, column: 0.34 }),
       bag: { group: makeGrassBag(PAINTS, [1.02, 0.7, 0.62], 1), at: [0, 1.04, -1.4] },
       driverAt: [0, 1.03, -0.42],
-      pennantAt: [0.5, 0.9, -1.0],
+      pennantAt: [-0.62, 0.9, -0.98],
       smokeAt: [0.4, 1.45, 0.85],
       backWheels: [[0.57, 0, -0.55], [-0.57, 0, -0.55]],
     };

@@ -12,8 +12,10 @@ import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
 import { GapPosts } from '../scenery/gap-posts.js';
 import { layRoundBales } from '../scenery/round-bales.js';
 import { SeedCrates } from '../scenery/seed-crates.js';
+import { Spectators } from '../scenery/spectators.js';
 import { speedBoard } from '../scenery/speed-board.js';
 import { plantTrees } from '../scenery/trees.js';
+import { buildVillage } from '../scenery/village.js';
 import { clamp } from '../maths/scalars.js';
 
 export class RaceView {
@@ -32,7 +34,8 @@ export class RaceView {
     this.crates = new SeedCrates(race.crates);
     this.landmark = placeLandmark(field);
     this.trees = plantTrees(field, field.plan.seed ?? 1);
-    scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field));
+    this.crowd = new Spectators(field, field.plan.seed ?? 1);
+    scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field), this.crowd.group, buildVillage(field, field.plan.seed ?? 1));
     this.gapPosts = new GapPosts(field);
     scene.add(this.gapPosts.group, speedBoard(field));
     if (this.landmark) scene.add(this.landmark);
@@ -55,6 +58,7 @@ export class RaceView {
     this.crates.update(this.time, dt);
     this.things.update(race, this.time, dt);
     this.arch.update(this.time);
+    this.crowd.update(this.time, camera.position);
     this.gapPosts.update(race.gapBook);
     const until = -race.clock;
     this.arch.setLights(until > 2.4 ? 1 : until > 1.6 ? 2 : until > 0 ? 3 : 0, race.clock >= 0 && race.clock < 3);
@@ -87,6 +91,7 @@ export class RaceView {
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,
       rough: Math.min(1, Math.abs(kart.speed) / 12) * (0.35 + kart.tall * 0.65), push: kart.push, cheer: kart.place === 1 || kart.finished ? cheer : 0, idle: this.race.phase === 'ready',
+      look: this.glance(kart), shock: kart.spin > 0 || model.startled > this.time || !kart.grounded ? 1 : 0, rush: kart.boosting ? 1 : 0,
     }, dt);
     const wide = kart.wide > 0 ? 1.75 : 1;
     const { group } = model.kit.deck;
@@ -97,8 +102,30 @@ export class RaceView {
     this.effects.follow(kart, model, camera.position, dt, kart === lead);
   }
 
+  /** Nobody passes without a look: the angle to a mower close beside, or 0 when the road is all yours. */
+  glance(kart) {
+    let least = 49;
+    let turn = 0;
+    for (const other of this.race.karts) {
+      if (other === kart) continue;
+      const dx = other.x - kart.x;
+      const dz = other.z - kart.z;
+      const near = dx * dx + dz * dz;
+      if (near >= least) continue;
+      const ahead = dx * Math.sin(kart.heading) + dz * Math.cos(kart.heading);
+      const left = dx * Math.cos(kart.heading) - dz * Math.sin(kart.heading);
+      if (ahead < -2.5) continue;
+      least = near;
+      turn = Math.atan2(left, Math.max(0.6, ahead)) * 0.7;
+    }
+    return turn;
+  }
+
   hear(events) {
-    for (const event of events) this.effects.hear(event);
+    for (const event of events) {
+      this.effects.hear(event);
+      if (event.kind === 'jolt') this.models[this.race.karts.indexOf(event.kart)].startled = this.time + 0.8;
+    }
   }
 
   prepare(camera, focus) {

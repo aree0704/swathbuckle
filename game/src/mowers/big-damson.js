@@ -9,7 +9,7 @@ import { makeWheel } from './parts/wheels.js';
 const PAINTS = { main: '#5a22a8', trim: '#f3d36a', accent: '#2b2733', bag: '#cfc3b0' };
 
 export default {
-  look: { skin: '#e2a884', shirt: '#f3d36a', overalls: '#3f1d74', hair: '#e8e2d6', hat: 'keeper', hatColour: '#ead9a8', scarf: '#f3d36a', bandColour: '#5a22a8' },
+  look: { skin: '#e2a884', shirt: '#f3d36a', overalls: '#3f1d74', hair: '#e8e2d6', moustache: true, hat: 'keeper', hatColour: '#ead9a8', scarf: '#f3d36a', bandColour: '#5a22a8' },
   build() {
     const b = new Bench(PAINTS);
     b.box('accent', [0.24, 0.18, 1.9], [0, 0.52, 0.12], [0, 0, 0], 0.04);
@@ -48,6 +48,7 @@ export default {
     const deck = makeRotaryDeck(PAINTS, { width: 1.28, depth: 0.62, spindles: 2, chute: 1 });
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.84, 1.18], size: 0.33 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.55, width: 0.3 }), at: [0.54, 0.55, -0.52] },

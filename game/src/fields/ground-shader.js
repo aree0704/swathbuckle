@@ -15,7 +15,8 @@ void main() {
   float lift = 0.0;
 #ifdef IN_FIELD
   float away = distance(cameraPosition.xz, world.xz);
-  lift = smoothstep(uCanopy.x, uCanopy.y, away) * uCropHeight * 0.86 * standing(world.xz);
+  // Beyond the blades the crop is drawn a little taller than it is, or a lane on the hill would be a flat stripe.
+  lift = smoothstep(uCanopy.x, uCanopy.y, away) * uCropHeight * (0.86 + 0.6 * smoothstep(60.0, 120.0, away)) * standing(world.xz);
 #endif
   world.y += lift;
   vLift = lift;
@@ -149,8 +150,18 @@ void main() {
     color = mix(lawn, crop, stands);
     if (stands > 0.5) n = normalize(n + vec3(fine - 0.5, 0.0, tuft - 0.5) * 0.8);
     shadow = sunOverCrop(xz, vLift + 0.02);
-    float walls = standing(xz + vec2(0.9, 0.0)) + standing(xz - vec2(0.9, 0.0)) + standing(xz + vec2(0.0, 0.9)) + standing(xz - vec2(0.0, 0.9));
+    vec4 around = vec4(standing(xz + vec2(0.9, 0.0)), standing(xz - vec2(0.9, 0.0)), standing(xz + vec2(0.0, 0.9)), standing(xz - vec2(0.0, 0.9)));
+    float walls = dot(around, vec4(1.0));
     occlude = 1.0 - 0.14 * walls * (1.0 - stands);
+    // Across the valley no blade is drawn, so the edge of the crop is modelled by light alone:
+    // a bright lip on the side of the sun, a dark face on the other, drill rows and ears on top.
+    float valley = smoothstep(38.0, 85.0, away);
+    vec2 downhill = vec2(around.y - around.x, around.w - around.z);
+    n = normalize(n + vec3(downhill.x, 0.0, downhill.y) * 1.5 * valley * stands);
+    float lip = stands * (1.0 - walls * 0.25);
+    color *= 1.0 - valley * (0.5 * lip * (1.0 - smoothstep(-0.2, 0.35, dot(downhill, normalize(uSunDir.xz)))) + 0.34 * (1.0 - stands) * smoothstep(0.2, 1.6, walls));
+    vec2 rows = vec2(dot(xz, vec2(0.83, 0.56)), dot(xz, vec2(-0.56, 0.83)));
+    color *= 1.0 + valley * stands * (0.3 * (valueNoise(rows * vec2(2.4, 0.35)) - 0.5) + 0.34 * (valueNoise(xz * 1.35 + 21.0) - 0.5)) * (1.0 - smoothstep(170.0, 330.0, away));
     // Chequered start line, painted on the short grass.
     vec2 rel = xz - uStartLine.xy;
     float along = dot(rel, uStartWay);

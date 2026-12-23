@@ -31,5 +31,6 @@ export default {
     { colour: '#e0301a', kind: 'poppy', at: [60, -84], radius: 24 },
     { colour: '#f4d23a', kind: 'buttercup', at: [-66, -70], radius: 34 },
   ],
+  village: [-247, -52],
   sun: { turn: 38, height: 29 },
 };

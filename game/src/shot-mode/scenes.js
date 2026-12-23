@@ -37,14 +37,14 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standFree(camera, race, tuned(query, { head: 210, back: 4.5, right: 0.2, up: 2.9, ahead: 20, aside: -5.8, high: 0.6, fov: 60 }));
+      standFree(camera, race, tuned(query, { head: 217, back: 4.5, right: -0.4, up: 3.1, ahead: 20, aside: -5.4, high: 0.6, fov: 62 }));
     },
     duck: false,
     rush: () => 0.12,
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 16, tagOff: -5.4, tagHigh: 1.9, tint: 0.5 });
+      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 20, tagOff: -3.7, tagHigh: 1.1, tint: 0.5 });
       // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
@@ -59,7 +59,8 @@ export const SCENES = {
 
   grid: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 7.6, right: 1.7, up: 3.5, ahead: 18, aside: 6.2, high: 0.9, fov: 48 }));
+      // From the far side of the uncut hay, over the ears, into eight faces.
+      standFree(camera, race, tuned(query, { head: 185, back: 15, right: -3, up: 3.1, ahead: 12, aside: -1.5, high: 1.5, fov: 34 }));
     },
     duck: false,
     dress({ hud }) {

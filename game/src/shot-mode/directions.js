@@ -30,7 +30,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [2.5, 3], reel: [-6, 3], duke: [-4.5, 6.2], puffin: [-12, 3.4], unit: [-19, 4.8], lady: [-26, 3], damson: [-33, 4] },
+    marks: { quick: [1, 2.3], duke: [-1.5, 6.3], reel: [-9.5, 2.4], puffin: [-15, 5.4], unit: [-19, 4.8], lady: [-26, 3], damson: [-33, 4] },
     lanes: { quick: 4.4, reel: 3.2, duke: 4, unit: 5.4, lady: 4.6, puffin: 3, damson: 5 },
     cue(kart, race) {
       const { you } = race;
@@ -40,10 +40,11 @@ export const DIRECTIONS = {
         if (you.travel < 160) return { bold: 9 };
         if (mine < lap - 300) return null;
         const put = mine - lap;
-        // The bag is held back for the last stretch of the cut; then the slide out into the road.
+        if (put > 8 && !race.wideGiven) { race.wideGiven = true; you.item = 'wideDeck'; you.itemWait = 0; }
+        // The wide deck goes on at the mouth of the cut, the bag for its last stretch; then the slide out into the road.
         return { bold: 9, take: (input) => {
           input.boost = put > 70;
-          input.item = false;
+          input.item = put > 8 && you.item === 'wideDeck';
           you.pace = put < 0 && put > -200 ? 0.8 : 1;
           if (put > 110) { race.sliding = (race.sliding ?? 0) + 1; input.steer = -0.7; input.hop = true; }
         } };
@@ -57,9 +58,9 @@ export const DIRECTIONS = {
       if (digs && !race.moleGiven) { race.moleGiven = true; kart.item = 'mole'; kart.itemWait = 0; }
       return { lead: { travel: mine, boosting: false }, gap: gap + (1 - clamp((mine - lap - 10) / 115, 0, 1)) * 48, side, take: (input) => { input.item = digs; } };
     },
-    moleAt: 18,
+    moleAt: 24,
     until: (race) => race.you.travel > race.field.path.count + 5 && alongTheCut(race.you, race) > race.field.path.count + 90,
-    stop: (race) => race.sliding > 20 && race.you.freshRate > 20,
+    stop: (race) => race.sliding > 20 && race.you.freshRate > 20 && race.sideOf(race.you) > -3,
     limit: 500,
   },
 
@@ -67,7 +68,7 @@ export const DIRECTIONS = {
   grid: {
     field: 'long-acre',
     you: 'nell',
-    grid: ['quick', 'reel', 'unit', 'lady', 'damson', 'puffin', 'duke', 'nell'],
+    grid: ['nell', 'quick', 'reel', 'unit', 'puffin', 'duke', 'damson', 'lady'],
     until: (race) => race.clock > -2.4,
     stop: (race) => race.clock > -0.9,
     limit: 240,

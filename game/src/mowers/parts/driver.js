@@ -1,7 +1,7 @@
 // The driver: a small sturdy figure who sits, holds the wheel, leans into a drift and throws up both arms at the end.
 import * as THREE from 'three';
 import { Bench } from './bench.js';
-import { HATS } from './hats.js';
+import { makeFace } from './face.js';
 
 /** look: {skin, shirt, overalls, hair, hat, hatColour, scarf}. `hands` is where the steering grips are, seat at the origin. */
 export function makeDriver(look, hands) {
@@ -39,28 +39,15 @@ export function makeDriver(look, hands) {
   bench.box('scarf', [0.065, 0.17, 0.022], [-0.02, 0.4, -0.175], [0.3, 0, -0.15], 0.01);
   torso.add(bench.weld());
 
-  const head = new THREE.Group();
-  head.position.set(0, 0.6, 0.01);
+  const { head, setMood } = makeFace(look, paints, cloth);
+  head.position.set(0, 0.61, 0.01);
+  head.scale.setScalar(1.12);
   torso.add(head);
-  const face = new Bench(paints);
-  Object.assign(face.materials, cloth);
-  face.ball('skin', 0.135, [0, 0.02, 0], [0.96, 1.08, 1]);
-  face.ball('skin', 0.028, [0, 0.005, 0.138]);
-  for (const x of [-0.13, 0.13]) face.ball('skin', 0.032, [x, 0.01, 0], [0.5, 1, 0.8]);
-  for (const x of [-0.05, 0.05]) {
-    face.ball('white', 0.024, [x, 0.04, 0.118], [1, 1.15, 0.6]);
-    face.ball('pupil', 0.013, [x * 0.96, 0.038, 0.134], [1, 1.1, 0.5]);
-    face.box('hair', [0.05, 0.012, 0.02], [x, 0.082, 0.128], [0, 0, x > 0 ? 0.15 : -0.15], 0.005);
-  }
-  face.box('pupil', [0.055, 0.01, 0.012], [0, -0.05, 0.126], [0, 0, 0.05], 0.004);
-  face.ball('hair', 0.138, [0, 0.04, -0.022], [1.02, 1.06, 0.98]);
-  HATS[look.hat](face, look);
-  head.add(face.weld());
 
   const arms = [-1, 1].map((side) => makeArm(cloth, paints, side));
   for (const arm of arms) torso.add(arm.group);
 
-  const figure = { group, hips, torso, head, arms, hands };
+  const figure = { group, hips, torso, head, setMood, arms, hands };
   reachFor(figure, 0);
   return figure;
 }
@@ -93,14 +80,18 @@ const elbow = new THREE.Vector3();
 const along = new THREE.Vector3();
 const bendWay = new THREE.Vector3();
 
-/** Bends both arms so the gloves sit on the steering wheel, turned by `steer`, or wave overhead when `cheer` is 1. */
-export function reachFor(figure, steer, cheer = 0) {
+/**
+ * Bends both arms so the gloves sit on the steering wheel, turned by `steer`, or wave overhead when `cheer` is 1.
+ * `fling` (-1..1) lets go with one hand only: a mower that has been hit throws that arm out sideways.
+ */
+export function reachFor(figure, steer, cheer = 0, fling = 0) {
   for (const arm of figure.arms) {
     shoulder.set(arm.side * 0.2, 0.38, 0);
     const grip = figure.hands;
     const a = -steer + (arm.side > 0 ? 0 : Math.PI);
     hand.set(grip.x + Math.cos(a) * grip.radius, grip.y - 0.1 + Math.sin(a) * grip.radius * grip.tilt, grip.z + Math.sin(a) * grip.radius * Math.sqrt(1 - grip.tilt * grip.tilt));
     if (cheer > 0) hand.lerp(along.set(arm.side * 0.52, 0.78, 0.1), cheer);
+    if (fling * arm.side > 0) hand.lerp(along.set(arm.side * 0.6, 0.6, -0.05), Math.abs(fling));
     along.copy(hand).sub(shoulder);
     const reach = Math.min(0.47, Math.max(0.12, along.length()));
     along.normalize();
@@ -123,7 +114,7 @@ function pointAlong(object, from, to) {
 function clothMaterials(look) {
   const cloth = (color, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
   return {
-    skin: cloth(look.skin, 0.62), shirt: cloth(look.shirt), overalls: cloth(look.overalls), hair: cloth(look.hair, 0.8), scarf: cloth(look.scarf ?? '#d8261c'),
+    skin: cloth(look.skin, 0.62), nose: cloth(new THREE.Color(look.skin).lerp(new THREE.Color('#d2452e'), 0.24), 0.6), shirt: cloth(look.shirt), overalls: cloth(look.overalls), hair: cloth(look.hair, 0.8), scarf: cloth(look.scarf ?? '#d8261c'),
     boots: cloth('#3b2a1c', 0.6), gloves: cloth(look.gloves ?? '#c99a5a', 0.75), white: cloth('#ffffff', 0.3), pupil: cloth('#1a1512', 0.3), hat: cloth(look.hatColour, 0.8), band: cloth(look.bandColour ?? '#7a1f14', 0.7),
     shell: new THREE.MeshPhysicalMaterial({ color: look.hatColour, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 }),
     glassVeil: new THREE.MeshStandardMaterial({ color: '#3a3a34', transparent: true, opacity: 0.5, side: THREE.DoubleSide }),

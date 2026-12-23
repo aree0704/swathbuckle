@@ -53,6 +53,7 @@ export default {
     deck.group.scale.set(1, 0.3, 1);
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.81, 0.94], size: 0.3, tip: 0.65 },
       paints: PAINTS,
       hover: true,
       wheels: [],

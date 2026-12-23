@@ -16,6 +16,7 @@ export default {
     // A flat wedge of a nose between the arms, and high hips round the seat.
     b.slab('paint', [[0.2, 0.44], [0.26, 0.6], [0.7, 0.56], [1.12, 0.46], [1.16, 0.4], [0.6, 0.39]], 0.54, { bevel: 0.05 });
     b.box('trim', [0.12, 0.012, 0.74], [0, 0.638, 0.68], [0.12, 0, 0], 0.005);
+    b.rods('dark', [0.08, 0.5, 1.02], [0.08, 0.72, 0.98], 0.012);
     for (const s of [-1, 1]) {
       b.slab('paint', [[-1.0, 0.56], [-0.98, 0.86], [-0.7, 0.98], [-0.2, 0.92], [0.14, 0.7], [0.18, 0.5], [-0.4, 0.46]], 0.3, { at: [s * 0.36, 0, 0], bevel: 0.06 });
       b.box('trim', [0.012, 0.045, 0.66], [s * 0.577, 0.8, -0.46], [0.12, 0, 0], 0.004);
@@ -33,6 +34,7 @@ export default {
     const deck = makeRotaryDeck(PAINTS, { width: 1.5, depth: 0.7, spindles: 3, chute: -1 });
     return {
       body: b.weld(),
+      noseNumber: { at: [0, 0.74, 1.0], size: 0.34, tip: 0.35 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.4, width: 0.34 }), at: [0.68, 0.4, -0.58] },
