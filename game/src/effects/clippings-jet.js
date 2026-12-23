@@ -13,8 +13,8 @@ export class ClippingsJet {
     // Mostly the fresh green of the stem, so the fan shows against a ripe crop; some straw among it.
     this.fresh = [crop.lawnLight, crop.lawnLight, crop.lawnDark, crop.lawnDark, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar([1.7, 1.35, 1.5, 1.05, 1.35][i]));
     // What bursts out of the bag: packed and dark where it leaves, sunlit blades and straw where the jet opens.
-    this.packed = ['#467a26', '#558c2e', '#699c38', '#3b6a22'].map((c) => new THREE.Color(c));
-    this.sunlit = ['#8fb83c', '#a9cc55', '#74a332', '#c3d873', '#e3d38c'].map((c) => new THREE.Color(c));
+    this.packed = ['#356d24', '#437f2a', '#558f33', '#2e5f20'].map((c) => new THREE.Color(c));
+    this.sunlit = ['#6da534', '#84b843', '#5c962e', '#9cc857', '#4f8a2b'].map((c) => new THREE.Color(c));
     this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
     this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
   }

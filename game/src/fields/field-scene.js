@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { cropShape, pastureShape } from '../grass/crop-shapes.js';
 import { FieldTextures } from '../grass/field-textures.js';
 import { FLOWER_HEART, flowerShape } from '../grass/flower-shapes.js';
+import { LawnLitter } from '../grass/lawn-litter.js';
 import { PlantField, carpetPickOf } from '../grass/plant-field.js';
 import { SunLamp, describeDaylight, makeSharedUniforms } from '../lighting/daylight.js';
 import { SummerSky } from '../lighting/summer-sky.js';
@@ -25,6 +26,8 @@ export class FieldScene {
     this.scene.fog = new THREE.FogExp2(new THREE.Color(this.day.haze), this.day.density * 0.85);
     this.plants = this.plantEverything(field, detail);
     for (const plants of this.plants) this.scene.add(plants.group);
+    this.litter = new LawnLitter(field.crop, this.shared, detail === 'high' ? 1 : detail === 'medium' ? 0.55 : 0.25);
+    this.scene.add(this.litter.group);
     this.ease = 1; // below 1 the crop thins out nearer to you, for machines that fall behind
     this.frustum = new THREE.Frustum();
     this.matrix = new THREE.Matrix4();
@@ -68,10 +71,12 @@ export class FieldScene {
     this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.matrix);
     for (const plants of this.plants) plants.update(camera, this.frustum, this.ease);
+    this.litter.update(camera);
   }
 
   dispose() {
     for (const plants of this.plants) plants.dispose();
+    this.litter.dispose();
     this.textures.dispose();
     this.sky.dispose();
     this.lamp.sun.shadow.map?.dispose();

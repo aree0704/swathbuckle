@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { spinTurn } from '../driving/kart-state.js';
 import { RaceEffects } from '../effects/race-effects.js';
+import { TyreMarks } from '../effects/tyre-marks.js';
 import { FieldScene } from '../fields/field-scene.js';
 import { ThingsView } from '../items/looks/things-view.js';
 import { RACER_COLOURS } from '../mowers/handling-cards.js';
@@ -43,7 +44,8 @@ export class RaceView {
     for (const mesh of startBunting(field)) scene.add(mesh);
     this.effects = new RaceEffects(this.view, field.crop);
     this.things = new ThingsView(this.effects);
-    scene.add(this.things.group);
+    this.tyreMarks = new TyreMarks(field.land.heightAt);
+    scene.add(this.things.group, this.tyreMarks.mesh);
     this.time = 0;
   }
 
@@ -107,6 +109,8 @@ export class RaceView {
     model.deckRest ??= group.scale.x;
     group.scale.x = model.deckRest * model.deckWide;
     this.view.shared.uMowers.value[i].set(kart.x + Math.sin(kart.heading) * 0.5, kart.z + Math.cos(kart.heading) * 0.5, kart.mower.handling.deck / 2, kart.grounded ? 1 : 0.3);
+    const [wheel] = model.kit.backWheels;
+    if (away < 70) this.tyreMarks.roll(kart, visual, { half: Math.abs(wheel[0]), back: -wheel[2], wide: 0.3 }, this.time);
     this.effects.follow(kart, model, camera.position, dt, kart === lead);
   }
 
@@ -143,6 +147,7 @@ export class RaceView {
 
   dispose() {
     this.view.dispose();
+    this.tyreMarks.dispose();
     for (const model of this.models) model.dispose();
   }
 }

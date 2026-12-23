@@ -62,8 +62,10 @@ float turfAt(vec2 xz, float roll) {
   float top = 0.12;
   for (int i = 0; i < 3; i++) {
     float layer = float(i);
-    float turn = (roll - 0.5) * 0.9 + layer * 0.55 - 0.5;
-    vec2 p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * xz * vec2(34.0, 9.0) + layer * 17.3;
+    // No two patches lie the same way, or three layers would weave a carpet.
+    float turn = roll * 0.5 + layer * 1.05 - 0.8;
+    vec2 combed = xz + (vec2(valueNoise(xz * 2.1 + layer * 9.0), valueNoise(xz * 2.1 + layer * 9.0 + 40.0)) - 0.5) * 0.45;
+    vec2 p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * combed * vec2(27.0, 7.0) + layer * 17.3;
     p.y += hash21(vec2(floor(p.x), layer)) * 5.0;
     vec2 id = floor(p);
     vec2 f = fract(p);
@@ -118,17 +120,19 @@ void main() {
   vec2 uv = fieldUV(xz);
   vec4 soft = textureLod(uCut, uv, 0.0);
   // The border between two swaths is ragged by a blade's length, never a ruled line.
-  vec2 ragged = (vec2(valueNoise(xz * 9.0), valueNoise(xz * 9.0 + 50.0)) - 0.5) * 0.42;
+  vec2 ragged = (vec2(valueNoise(xz * 13.0), valueNoise(xz * 13.0 + 50.0)) - 0.5) * 0.42;
   vec4 cell = texelFetch(uCut, ivec2(fieldUV(xz + ragged) * 1024.0), 0);
   float edge = textureLod(uLand, uv, 0.0).a;
   float h = soft.r;
   float grain = hash21(floor(xz * 38.0)) * 0.5 + valueNoise(xz * 11.0) * 0.5;
   float grainAmount = 1.0 - smoothstep(12.0, 70.0, away);
   if (edge < -0.05) {
-    float stripe = mix(cell.a, soft.a, smoothstep(30.0, 90.0, away));
+    // A roller leaves an edge as wide as a blade is long: read between the cells, and frayed by single blades.
+    float fray = (hash21(floor(xz * vec2(31.0, 23.0))) - 0.5) * 0.2 * (1.0 - smoothstep(10.0, 30.0, away));
+    float stripe = textureLod(uCut, fieldUV(xz + ragged * 0.35), 0.0).a + fray;
     float passes = min(cell.b * 255.0, 4.0);
     float strength = 0.55 + passes * 0.15;
-    float light = 0.5 + (smoothstep(0.3, 0.62, stripe) - 0.5) * strength;
+    float light = 0.5 + (smoothstep(0.22, 0.7, stripe) - 0.5) * strength * 0.85;
     vec3 lawn = mix(uLawnDark, uLawnLight, light);
     lawn *= 0.86 + 0.3 * mix(0.5, grain, grainAmount * 0.5) + 0.2 * (valueNoise(xz * 0.8) - 0.5);
     float closeUp = 1.0 - smoothstep(9.0, 26.0, away);

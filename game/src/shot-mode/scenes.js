@@ -10,6 +10,7 @@ import { DRAWING_FOCUS, DrawingView } from '../race/drawing-view.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
 import { showDrawing } from '../screens/field-drawing.js';
+import { clearUnderMap } from './clear-view.js';
 
 const HOOK = ['TALL GRASS IS SLOW.', 'CUT YOUR OWN ROAD.'];
 
@@ -62,11 +63,12 @@ export const SCENES = {
 
   grid: {
     frame(camera, race, query) {
-      // From the start line, at the height of a marshal on a bale, into eight faces.
-      standFree(camera, race, tuned(query, { head: 191, back: 10.6, right: 0, up: 3, ahead: 10, aside: -0.5, high: 1.05, fov: 37 }));
+      // From inside the crop that nobody has cut yet, over the ears and the start line, into eight faces.
+      standFree(camera, race, tuned(query, { head: 191, back: 25, right: 0.3, up: 2.5, ahead: 10, aside: 0.15, high: 0.72, fov: 16.8 }));
     },
     duck: false,
-    dress({ hud }) {
+    dress({ hud, view, camera }) {
+      clearUnderMap(view.trees, camera, { left: 0.52, bottom: 0.3 });
       hud.setHook(`${FIELD_COUNT} FIELDS.`, 'NOT ONE LANE IS CUT.');
     },
   },
