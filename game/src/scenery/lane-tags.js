@@ -23,7 +23,12 @@ export class LaneTags {
     this.tags.push(root);
   }
 
-  clear() {
+  dispose() {
+    this.group.traverse((part) => {
+      if (!part.isMesh) return;
+      part.geometry.dispose();
+      for (const material of [part.material].flat()) material.map?.dispose();
+    });
     this.group.clear();
     this.tags = [];
   }
@@ -47,6 +52,11 @@ function tagBoard({ title, line, colour }) {
     pen.textBaseline = 'middle';
     pen.fillStyle = '#ffffff';
     pen.font = `${h * 0.4}px Slab, serif`;
+    // Outlined, because one of the racers is white and so is their board.
+    pen.strokeStyle = '#1d2a12';
+    pen.lineWidth = h * 0.055;
+    pen.lineJoin = 'round';
+    pen.strokeText(title, w / 2, h * 0.27, w * 0.93);
     pen.fillText(title, w / 2, h * 0.27, w * 0.93);
     pen.fillStyle = '#1d2a12';
     pen.font = `700 ${h * 0.4}px Barlow, sans-serif`;

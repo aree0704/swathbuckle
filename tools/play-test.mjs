@@ -85,6 +85,12 @@ const PARTS = {
     await runRace();
     say('result:', await heading(), '|', await page.evaluate("document.querySelector('.results p').textContent"));
     await look('results');
+    await click('drawing');
+    await page.evaluate('swathbuckle.session.undrawn = false; for (let i = 0; i < 9; i++) swathbuckle.session.frame(0.4); swathbuckle.session.undrawn = true');
+    say('drawing:', await page.evaluate("document.querySelector('.drawing p').textContent"));
+    await look('drawing');
+    await click('back');
+    say('back at:', await heading());
     await click('home');
     await settle();
     say('home:', await heading());
@@ -163,6 +169,7 @@ const PARTS = {
       say(`round ${round}:`, await page.evaluate('swathbuckle.session.plan.name'));
       await runRace();
       say(' ', await heading());
+      if (round === 2) { await click('drawing'); await click('back'); say('  up over the field and back:', await heading()); }
       await click('next');
       if (round === 4) await look('cup');
       if (round < 4) await click('next');

@@ -1,6 +1,7 @@
 // One race on screen, from the lights to the results: steps it, films it, scores it, sounds it.
 import * as THREE from 'three';
 import { RaceSounds } from '../audio/race-sounds.js';
+import { RisingCamera, viewFromAbove } from '../camera/above-camera.js';
 import { ChaseCamera } from '../camera/chase-camera.js';
 import { ShowCamera, circleYou, sweepTheGrid } from '../camera/show-camera.js';
 import { buildField } from '../fields/build-field.js';
@@ -13,6 +14,7 @@ import { makeYourDriver } from '../input/your-driver.js';
 import { MOWERS, mowerById } from '../mowers/all-mowers.js';
 import { ROSETTES, parTime } from '../progress/rosettes.js';
 import { drawBetween, rememberPlaces } from '../race/between-steps.js';
+import { DRAWING_FOCUS, DrawingView } from '../race/drawing-view.js';
 import { GhostRecorder, mowGhostSwath } from '../race/ghost.js';
 import { GhostView } from '../race/ghost-view.js';
 import { RaceView } from '../race/race-view.js';
@@ -145,7 +147,8 @@ export class RaceSession {
     } else {
       this.chase.follow(you, this.field.land, Math.max(dt, 0.0001), { lookBack: this.controls.lookBack && !you.finished, karts: race.karts });
       const swept = race.phase === 'ready' && sweepTheGrid(camera, race, this.chase);
-      if (you.finished && this.sinceFinish > 0.7) circleYou(camera, race, this.sinceFinish);
+      if (this.rising) this.rising.follow(camera, dt);
+      else if (you.finished && this.sinceFinish > 0.7) circleYou(camera, race, this.sinceFinish);
       else if (!swept) {
         camera.position.copy(this.chase.eye.position);
         camera.quaternion.copy(this.chase.eye.quaternion);
@@ -159,9 +162,21 @@ export class RaceSession {
       this.ghostView?.update(race.clock, dt);
     }
     camera.updateMatrixWorld();
-    view.advance(dt, camera, lead);
-    view.prepare(camera, you ?? race.order[this.show.pick % race.order.length]);
+    view.advance(dt, camera, this.rising ? null : lead);
+    view.prepare(camera, this.rising ? DRAWING_FOCUS : you ?? race.order[this.show.pick % race.order.length]);
     this.finish.render(view.scene, camera, you?.boosting ? 1.15 : 0);
+  }
+
+  /** After the finish: up over the field, to see what everybody cut. */
+  riseAbove() {
+    const from = viewFromAbove(this.field, this.camera.aspect);
+    this.rising = new RisingCamera(this.camera, from);
+    this.drawing = new DrawingView(this.view, this.race, this.race.you, from);
+  }
+
+  comeDown() {
+    this.drawing?.close();
+    this.rising = this.drawing = null;
   }
 
   report() {
@@ -179,6 +194,7 @@ export class RaceSession {
 
   dispose() {
     this.sounds?.stop();
+    this.comeDown();
     this.view.dispose();
     if (this.hud) { this.hud.root.className = ''; this.hud.root.innerHTML = ''; }
   }

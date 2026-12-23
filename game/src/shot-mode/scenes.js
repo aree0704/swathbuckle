@@ -1,10 +1,12 @@
 // Where the camera stands in each of the four pictures, and what is dressed into the scene for it.
+import { standAbove, viewFromAbove } from '../camera/above-camera.js';
 import { ChaseCamera } from '../camera/chase-camera.js';
 import { courseHeading, standBeside } from '../camera/show-camera.js';
 import { BigWord } from '../hud/big-word.js';
 import { ordinal } from '../hud/race-news.js';
 import { ITEMS } from '../items/item-list.js';
 import { FIELD_COUNT } from '../play/true-counts.js';
+import { DRAWING_FOCUS, DrawingView } from '../race/drawing-view.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
 import { showDrawing } from '../screens/field-drawing.js';
@@ -25,20 +27,6 @@ function driveBehind(camera, race) {
   camera.quaternion.copy(rig.eye.quaternion);
   camera.fov = rig.eye.fov;
   camera.updateProjectionMatrix();
-}
-
-/** A board as big as a barn on every hidden gap: its name, what it saves and who opened it. */
-function gapBoards(race, you, camera, part) {
-  const tags = new LaneTags();
-  for (const { gap, openedBy } of race.gapBook) {
-    const middle = Math.floor(gap.path.count / 2);
-    const x = gap.path.x[middle];
-    const z = gap.path.z[middle];
-    const who = openedBy === you ? 'YOU OPENED IT' : openedBy ? openedBy.mower.name.toUpperCase() : 'STILL CLOSED';
-    const scale = Math.hypot(camera.position.x - x, camera.position.y, camera.position.z - z) * part;
-    tags.stand({ x, z, y: race.field.land.heightAt(x, z), title: gap.name.toUpperCase(), line: `−${gap.saves} M · ${who}`, colour: openedBy?.mower.colour ?? '#5b6650', high: 0.9, scale });
-  }
-  return tags;
 }
 
 export const SCENES = {
@@ -118,23 +106,12 @@ export const SCENES = {
   spinning: { frame: driveBehind },
 
   above: {
-    frame(camera, race, query) {
-      const { x, z, y, tx, tz, ty, fov } = tuned(query, { x: -26, z: 256, y: 124, tx: 38, ty: 0, tz: 2, fov: 48 });
-      camera.position.set(x, y, z);
-      camera.lookAt(tx, ty, tz);
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-    },
+    // The page behind "See what you drew" on the results.
+    frame: (camera, race) => standAbove(camera, viewFromAbove(race.field, camera.aspect)),
     duck: false,
-    focus: () => ({ x: 0, y: 14, z: -10 }),
+    focus: () => DRAWING_FOCUS,
     dress({ race, you, view, hud, camera, query }) {
-      view.view.lamp.setSpan(185);
-      view.view.shared.uOwnerTint.value = tuned(query, { tint: 0.8 }).tint;
-      const boards = gapBoards(race, you, camera, tuned(query, { board: 0.056 }).board);
-      boards.face(camera);
-      view.scene.add(boards.group);
-      view.view.shared.uHazeDensity.value *= 0.25;
-      view.scene.fog.density *= 0.25;
+      new DrawingView(view, race, you, viewFromAbove(race.field, camera.aspect), tuned(query, { tint: 0.8, board: 0.056 }));
       hud.root.classList.add('off');
       showDrawing(race, you);
     },

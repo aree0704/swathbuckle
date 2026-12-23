@@ -39,6 +39,7 @@ Press the throttle just before the flag drops for a clean start.
 - **Race**: three laps against seven rivals on any field.
 - **Cup**: First Cut, High Summer or Last Load, four fields each on one table of points.
 - **Time trial**: alone, and the lanes of your last run are still cut when you start the next. Each run is quicker because of the one before. The village show gives a yellow, blue or red rosette for the time. Every field has its own times, worked out from its length and its crop; the red one is meant for a second run on your own swath (`node tools/rosette-times.mjs` tries all eight mowers).
+- **See what you drew**: after any race the camera climbs over the whole field and shows every lane in the colour of whoever cut it.
 - **Your gap book**: every hidden gap you cut open yourself is written down, and the field card says how many you have found.
 - **Today's field**: the same numbered field for everybody, a new one every day.
 

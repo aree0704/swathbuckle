@@ -27,7 +27,7 @@ export class GapPosts {
 function paint(post, openedBy) {
   const { gap, spot, tags } = post;
   post.shownFor = openedBy;
-  tags.clear();
+  tags.dispose(); // the old board and its paint
   tags.stand({
     ...spot, title: gap.name.toUpperCase(), line: openedBy ? `OPEN · −${gap.saves} M` : `UNCUT · −${gap.saves} M`,
     colour: openedBy?.mower.colour ?? CLOSED, high: 1.5, scale: 1.8,

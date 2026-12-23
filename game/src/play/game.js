@@ -14,6 +14,7 @@ import { Cup } from '../race/cup.js';
 import { showCups } from '../screens/choose-cup.js';
 import { showFields } from '../screens/choose-field.js';
 import { showMowers } from '../screens/choose-mower.js';
+import { showDrawing } from '../screens/field-drawing.js';
 import { showHowToPlay } from '../screens/how-to-play.js';
 import { takePortraits } from '../screens/mower-portraits.js';
 import { showOptions } from '../screens/options-screen.js';
@@ -170,7 +171,13 @@ export class Game {
     }
     const again = () => this.race(this.last.plan, this.last.mode, this.last.mowerId);
     const next = () => this.scoreCup(report);
-    showResults(report, { again, next, home: () => this.goHome() }, { news, table: Boolean(cup), last: cup?.last, sound });
+    const results = () => showResults(report, { again, next, drawing, home: () => this.goHome() }, { news, table: Boolean(cup), last: cup?.last, sound });
+    const drawing = () => {
+      const { session } = this;
+      session.riseAbove();
+      showDrawing(session.race, session.race.you, { sound, back: () => { session.comeDown(); results(); } });
+    };
+    results();
   }
 
   scoreCup(report) {

@@ -28,9 +28,10 @@ export function showResults(report, acts, { news, table, last, sound }) {
   const found = news.gaps?.length ? '<mark>New gap found</mark>' : '';
   const best = `${news.time ? '<mark>Best time</mark>' : ''}${news.lap ? '<mark>Best lap</mark>' : ''}${found}`;
   const heading = report.mode === 'trial' ? clockText(report.time) : `FINISH ${ordinal(report.place)}`;
+  const drawn = button('drawing', 'See what you drew');
   const buttons = table
-    ? button('next', last ? 'See the cup' : 'Next field', { first: true })
-    : `${button('again', report.mode === 'trial' ? 'Run it again: your swath stays' : 'Race again', { first: true })}${button('home', 'Back to the yard')}`;
+    ? `${button('next', last ? 'See the cup' : 'Next field', { first: true })}${drawn}`
+    : `${button('again', report.mode === 'trial' ? 'Run it again: your swath stays' : 'Race again', { first: true })}${drawn}${button('home', 'Back to the yard')}`;
   return showPage('results', `<div class="sheet wide">
     <h2>${heading}</h2>
     <p>${report.plan.name} · ${clockText(report.time)} · best lap ${clockText(report.bestLap)} · you cut ${(report.share * 100).toFixed(1)}% of it ${best}</p>

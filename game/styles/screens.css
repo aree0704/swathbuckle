@@ -89,6 +89,7 @@
 .drawing td:nth-child(n+4) { text-align: right; }
 .drawing ul { list-style: none; padding: 0; margin-top: calc(var(--u) * 0.9); font-size: calc(var(--u) * 1.75); line-height: 1.2; display: grid; gap: calc(var(--u) * 0.35); }
 .drawing ul b { font-size: calc(var(--u) * 1.6); }
+.drawing .row { margin-top: calc(var(--u) * 1.2); }
 .drawing p { font: 700 calc(var(--u) * 2)/1.1 Barlow; margin-top: calc(var(--u) * 0.9); }
 
 .page.results { justify-content: flex-end; align-items: center; background: linear-gradient(transparent 20%, rgba(24, 38, 10, 0.35)); }
