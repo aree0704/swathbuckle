@@ -3,6 +3,7 @@ import { ChaseCamera } from '../camera/chase-camera.js';
 import { courseHeading, standBeside } from '../camera/show-camera.js';
 import { BigWord } from '../hud/big-word.js';
 import { ordinal } from '../hud/race-news.js';
+import { ITEMS } from '../items/item-list.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
 import { showDrawing } from '../screens/field-drawing.js';
@@ -79,7 +80,9 @@ export const SCENES = {
     dress({ race, you, hud }) {
       const second = race.order.find((kart) => kart !== you);
       new BigWord(hud.root).show(`FINISH ${ordinal(you.place)}`, 99, '#ffc62e');
-      hud.messages.say(`${secondsBetween(you, second).toFixed(2)} s ahead of ${second.mower.name}`, '#fff8e6', 99);
+      const gap = `${secondsBetween(you, second).toFixed(2)} s`;
+      const hit = race.yourHit;
+      hud.messages.say(hit ? `+${gap}: your ${ITEMS[hit.item].name.toLowerCase()} spun ${hit.kart.mower.name}` : `${gap} ahead of ${second.mower.name}`, '#fff8e6', 99);
       hud.root.classList.add('at-the-line');
     },
     // The marshals throw their paper as the winner comes to the line.

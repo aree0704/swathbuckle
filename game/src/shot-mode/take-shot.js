@@ -44,6 +44,7 @@ function filmTheMoment({ race, plan, scene, view, camera, query }) {
   for (let i = 0; i < plan.limit; i++) {
     race.step();
     const events = race.takeEvents();
+    race.yourHit = events.find((e) => e.kind === 'spin' && e.by === race.you && e.item) ?? race.yourHit;
     scene.during?.(race, view, i);
     scene.frame(camera, race, query);
     camera.updateMatrixWorld();
