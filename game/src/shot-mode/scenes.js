@@ -46,12 +46,14 @@ export const SCENES = {
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tagSize, tint, haze } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.85, tagSize: 0.98, tint: 0.6, haze: 0.5 });
-      // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
+      const { tagAt, tagOff, tagHigh, tagSize, tint, haze } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.85, tagSize: 1.12, tint: 0.6, haze: 0.5 });
+      // Beside your cut, a few metres before it comes out: which lap it is from, and what it saves or that others use it.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
       const opened = race.gapBook[0];
-      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize, shadow: false });
+      const followed = race.karts.some((kart) => kart !== race.you && (kart.inGap === 0 || kart.gapsUsed.has(cut.name)));
+      const line = followed ? 'OPEN TO ALL NOW' : `SAVES ${cut.saves} M`;
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line, colour: race.you.mower.colour, high: tagHigh, scale: tagSize, shadow: false });
       // Colours on the hill, where the lanes are a drawing; plain green under the wheels, where they are a road.
       view.view.shared.uOwnerTint.value = tint;
       view.view.shared.uOwnerNear.value = 0.2;
