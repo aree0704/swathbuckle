@@ -69,7 +69,9 @@ export function makeSharedUniforms(day, textures, crop, fieldSize, ownerColors) 
     uTime: { value: 0 },
     uMowers: { value: Array.from({ length: 8 }, () => new THREE.Vector4(9999, 9999, 1, 0)) },
     uOwnerColor: { value: ownerColors },
+    // How much of a racer's colour their lane carries across the valley, and what share of that underfoot.
     uOwnerTint: { value: 0.26 },
+    uOwnerNear: { value: 1 },
     uDuck: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
 }

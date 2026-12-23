@@ -133,7 +133,7 @@ void main() {
 #ifdef ON_COURSE
   vec3 lawn = mix(uLawnDark, uLawnLight, clamp(cutHere.a * 1.1 - 0.05 + (seed - 0.5) * 0.3, 0.0, 1.0));
   int who = int(cutHere.g * 255.0 + 0.5);
-  if (who > 0 && who < 9) lawn = mix(lawn, uOwnerColor[who] * (0.35 + dot(lawn, vec3(0.4))), uOwnerTint * 0.4);
+  if (who > 0 && who < 9) lawn = mix(lawn, uOwnerColor[who] * (0.35 + dot(lawn, vec3(0.4))), uOwnerTint * 0.4 * uOwnerNear);
   lawn *= 0.72 + 0.5 * up;
   lawn = mix(lawn, mix(uMid, uTip, 0.6) * (0.6 + 0.62 * up), stalks * 0.3);
   #ifndef FLOWER

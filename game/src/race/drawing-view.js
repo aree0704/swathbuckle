@@ -6,7 +6,7 @@ import { LaneTags } from '../scenery/lane-tags.js';
 
 const COURSE_SPAN = 185;
 const CLEAR_AIR = 0.25;
-const EVENING = new THREE.Vector3(-0.8, 0.5, 0.3).normalize();
+const EVENING = new THREE.Vector3(-0.5, 0.5, 0.66).normalize();
 
 /** The middle of the course, for the shadows: the whole field has to lie inside their reach. */
 export const DRAWING_FOCUS = { x: 0, y: 14, z: -10 };

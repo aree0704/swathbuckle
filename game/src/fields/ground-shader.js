@@ -141,7 +141,7 @@ void main() {
     if (who > 0 && who < 9) {
       float l = dot(lawn, vec3(0.3, 0.6, 0.1));
       // Faint underfoot, clearer across the valley, where the lanes are read as a drawing.
-      lawn = mix(lawn, uOwnerColor[who] * (0.35 + l * 1.6), uOwnerTint * mix(0.22, 1.3, smoothstep(25.0, 120.0, away)));
+      lawn = mix(lawn, uOwnerColor[who] * (0.35 + l * 1.6), uOwnerTint * mix(0.22 * uOwnerNear, 1.3, smoothstep(25.0, 120.0, away)));
     }
     float tuft = fbm(xz * vec2(0.9, 1.3));
     float fine = valueNoise(xz * 3.1) * 0.55 + valueNoise(xz * 7.7) * 0.45;

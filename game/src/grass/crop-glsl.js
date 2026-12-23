@@ -16,6 +16,7 @@ uniform float uTime;
 uniform vec4 uMowers[8];
 uniform vec3 uOwnerColor[9];
 uniform float uOwnerTint;
+uniform float uOwnerNear;
 uniform vec4 uDuck;
 
 vec2 fieldUV(vec2 xz) { return xz / uFieldSize + 0.5; }
