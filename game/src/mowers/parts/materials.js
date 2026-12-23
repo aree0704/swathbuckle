@@ -31,10 +31,14 @@ const RIM_GLSL = /* glsl */ `
   vec3 mirrored = (vec4(reflect(-normalize(vViewPosition), normal), 0.0) * viewMatrix).xyz;
   float clouds = smoothstep(0.42, 0.66, dustNoise(mirrored * vec3(4.0, 9.0, 4.0) + 3.0) * 0.7 + dustNoise(mirrored * 17.0) * 0.3);
   float overCrop = smoothstep(0.0, 0.05, mirrored.y - 0.1 - 0.07 * dustNoise(vec3(mirrored.xz * 24.0, 1.0)));
-  vec3 day = mix(vec3(0.16, 0.11, 0.03), mix(vec3(0.34, 0.52, 0.86), vec3(1.0, 0.97, 0.9), clouds), overCrop);
-  float shine = (0.025 + 0.6 * pow(grazing, 5.0)) * (1.0 - min(1.0, dustLow * 1.3 + rub));
-  outgoingLight = mix(outgoingLight, day, shine) + vec3(1.0, 0.95, 0.85) * clouds * clouds * overCrop * shine * 0.9;
-  outgoingLight += (diffuseColor.rgb * 0.8 + 0.04) * vec3(1.0, 0.93, 0.76) * outline * smoothstep(-0.25, 0.6, upward.y) * 0.7;`;
+  vec3 day = mix(vec3(0.16, 0.11, 0.03), mix(vec3(0.16, 0.26, 0.44), vec3(0.9, 0.86, 0.78), clouds), overCrop);
+  float shine = (0.02 + 0.42 * pow(grazing, 6.0)) * (1.0 - min(1.0, dustLow * 1.3 + rub));
+  outgoingLight = mix(outgoingLight, day, shine);
+  // Paint in the shade keeps its colour: grey light from the sky would turn red into pink.
+  float plain = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
+  float vivid = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+  outgoingLight = max(vec3(0.0), mix(vec3(plain), outgoingLight, 1.0 + 0.42 * smoothstep(0.15, 0.5, vivid) * (1.0 - smoothstep(0.08, 0.24, plain))));
+  outgoingLight += (diffuseColor.rgb * 0.9 + 0.015) * vec3(1.0, 0.93, 0.76) * outline * smoothstep(-0.25, 0.6, upward.y) * 0.7;`;
 
 /** Adds grass dust near the ground and fine wear to a standard material, in the mower's own space. */
 export function weather(material, { dust = 0.6, top = 0.62, wear = 0.12, worn = false } = {}) {
