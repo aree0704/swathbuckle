@@ -60,7 +60,7 @@ export const SCENES = {
   grid: {
     frame(camera, race, query) {
       // From the far side of the uncut hay, over the ears, into eight faces.
-      standFree(camera, race, tuned(query, { head: 185, back: 15, right: -3, up: 3.1, ahead: 12, aside: -1.5, high: 1.5, fov: 34 }));
+      standFree(camera, race, tuned(query, { head: 190, back: 24, right: 0, up: 4.2, ahead: 10, aside: -0.5, high: 1.2, fov: 20 }));
     },
     duck: false,
     dress({ hud }) {
@@ -118,7 +118,7 @@ export const SCENES = {
     duck: false,
     focus: () => DRAWING_FOCUS,
     dress({ race, you, view, hud, camera, query }) {
-      new DrawingView(view, race, you, viewFromAbove(race.field, camera.aspect), tuned(query, { tint: 0.8, board: 0.056 }));
+      new DrawingView(view, race, you, viewFromAbove(race.field, camera.aspect), tuned(query, { tint: 0.8, board: 0.07, relief: 1.6 }));
       hud.root.classList.add('off');
       showDrawing(race, you);
     },

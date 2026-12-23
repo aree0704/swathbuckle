@@ -58,7 +58,7 @@ export class RaceHud {
     this.write(this.lap, `LAP ${Math.min(you.lap, race.laps)}/${race.laps}`);
     this.write(this.speed, String(Math.round(Math.max(0, you.speed) / KMH)));
     // The one reason for the speed you are doing right now.
-    const [ground, look] = you.bursting ? ['BAG BURST', 'burst'] : you.wet > 0 ? ['WET', ''] : you.tall > 0.45 ? ['TALL GRASS', 'tall'] : you.passes >= 2.5 ? ['ROLLED ROAD', 'rolled'] : ['CUT ROAD', ''];
+    const [ground, look] = race.phase === 'ready' ? ['ON THE GRID', ''] : you.bursting ? ['BAG BURST', 'burst'] : you.wet > 0 ? ['WET', ''] : you.tall > 0.45 ? ['TALL GRASS', 'tall'] : you.passes >= 2.5 ? ['ROLLED ROAD', 'rolled'] : ['CUT ROAD', ''];
     this.write(this.ground, ground);
     this.ground.className = look;
     this.bag.update(you);

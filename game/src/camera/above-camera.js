@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mix, smoothstep } from '../maths/scalars.js';
 
 // From which side: metres right of, above and behind the point it looks at.
-const SIDE = new THREE.Vector3(-64, 124, 254).normalize();
+const SIDE = new THREE.Vector3(-64, 150, 240).normalize();
 const FOV = 48;
 // The part of the picture left for the course: beside the table of results and under the title.
 const ROOM = { left: -0.98, right: 0.3, low: -0.95, high: 0.62 };

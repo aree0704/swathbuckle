@@ -68,7 +68,7 @@ The crop changes how the rule plays.
 | Fern Hollow | bracken | 62 / 33 | Two passes to open a lane, and no kind bends |
 | Frost Furlong | frost rye | 61 / 36 | A fresh lane is slick with frost |
 
-Beyond them are **988 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 1,001 numbers, 13 failed and are left out. `node tools/prove-numbers.mjs 1 250` repeats that proof.
+Beyond them are **988 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 995 numbers, 7 failed and are left out. `node tools/prove-numbers.mjs 1 250` repeats that proof.
 
 ## Eight mowers
 

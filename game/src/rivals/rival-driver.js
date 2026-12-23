@@ -5,9 +5,11 @@ import { chooseLine } from './choose-line.js';
 import { TEMPERAMENTS } from './temperaments.js';
 import { takesGap } from './weigh-gap.js';
 
-const PACE = { easy: 0.9, fair: 0.935, hard: 1.02 };
+const PACE = { easy: 0.9, fair: 0.955, hard: 1.02 };
 const WAIT = { easy: 0.36, fair: 0.3, hard: 0.06 };
-const HURRY = { easy: 0, fair: 0.015, hard: 0.05 };
+const HURRY = { easy: 0, fair: 0.03, hard: 0.05 };
+// Metres ahead of you at which the most and the least patient rival are content to stay, while you keep up.
+const STATION = { easy: [-44, 22], fair: [-46, 24], hard: [10, 60] };
 
 export function makeRivalDriver(mower, seed, level = 'fair') {
   const mind = { ...TEMPERAMENTS[mower.id], side: 0, aim: 0, think: 0, gap: null, gapSeen: -1, itemHold: 0, stuck: 0, back: 0, roll: makeRandom(seed * 131 + mower.number * 17) };
@@ -52,14 +54,16 @@ function driveRival(kart, race, dt, mind, level) {
   backOut(kart, race, mind, dt);
 }
 
-// A hand on the reins: whoever is well ahead of you eases off, whoever is behind finds a little.
-// They do not all wait alike, so there is always somebody to pass and somebody hard to catch.
+// A hand on the reins: every rival has a station of its own, some up the road from you, some behind. Whoever is
+// further ahead than that eases off, whoever is short of it finds a little. So a steady driver has a mower to chase
+// and a mower to hold off all race long, and it takes a cut of your own, or a full bag, to get past the front ones.
 function catchUp(kart, race, mind, level) {
   const you = race.you;
   if (!you || you === kart || you.finished) return 1;
-  const ahead = kart.travel - you.travel;
-  if (ahead < 0) return 1 + clamp(-ahead / 160, 0, HURRY[level] ?? 0.04);
-  return 1 - (WAIT[level] ?? 0.1) * (0.4 + mind.patience * 0.85) * clamp((ahead - 4) / 40, 0, 1);
+  const [last, first] = STATION[level] ?? STATION.fair;
+  const over = kart.travel - you.travel - (first + (last - first) * mind.patience);
+  if (over < 0) return 1 + clamp(-over / 900, 0, HURRY[level] ?? 0.03);
+  return 1 - (WAIT[level] ?? 0.1) * clamp(over / 45, 0, 1);
 }
 
 function bendAhead(path, step, from, to) {

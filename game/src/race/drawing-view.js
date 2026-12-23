@@ -6,17 +6,21 @@ import { LaneTags } from '../scenery/lane-tags.js';
 
 const COURSE_SPAN = 185;
 const CLEAR_AIR = 0.25;
+const EVENING = new THREE.Vector3(-0.8, 0.5, 0.3).normalize();
 
 /** The middle of the course, for the shadows: the whole field has to lie inside their reach. */
 export const DRAWING_FOCUS = { x: 0, y: 14, z: -10 };
 
 export class DrawingView {
-  constructor(raceView, race, you, from, { tint = 0.8, board = 0.056 } = {}) {
+  constructor(raceView, race, you, from, { tint = 0.8, board = 0.07, relief = 1.6 } = {}) {
     this.view = raceView.view;
     this.scene = raceView.scene;
     const { shared, lamp } = this.view;
-    this.before = { tint: shared.uOwnerTint.value, haze: shared.uHazeDensity.value, fog: this.scene.fog.density, span: lamp.span };
+    this.before = { tint: shared.uOwnerTint.value, haze: shared.uHazeDensity.value, fog: this.scene.fog.density, span: lamp.span, crop: shared.uCropHeight.value, sun: shared.uSunDir.value.clone() };
     lamp.setSpan(COURSE_SPAN);
+    // The race is over and evening comes: a low sun from the side, and crop tall enough to be seen from a kite.
+    shared.uSunDir.value.copy(EVENING);
+    shared.uCropHeight.value *= relief;
     shared.uOwnerTint.value = tint;
     shared.uHazeDensity.value *= CLEAR_AIR;
     this.scene.fog.density *= CLEAR_AIR;
@@ -27,6 +31,8 @@ export class DrawingView {
   close() {
     const { shared, lamp } = this.view;
     lamp.setSpan(this.before.span);
+    shared.uSunDir.value.copy(this.before.sun);
+    shared.uCropHeight.value = this.before.crop;
     shared.uOwnerTint.value = this.before.tint;
     shared.uHazeDensity.value = this.before.haze;
     this.scene.fog.density = this.before.fog;
@@ -49,5 +55,7 @@ function gapBoards(race, you, from, part) {
     tags.stand({ x, z, y: race.field.land.heightAt(x, z), title: gap.name.toUpperCase(), line: `−${gap.saves} M · ${who}`, colour: openedBy?.mower.colour ?? '#5b6650', high: 0.9, scale });
   }
   tags.face(eye);
+  // They are labels on the drawing: a shadow the size of a barn would be read as something cut into the field.
+  tags.group.traverse((part) => { part.castShadow = false; });
   return tags;
 }
