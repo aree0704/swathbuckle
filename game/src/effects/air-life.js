@@ -75,7 +75,8 @@ export class AirLife {
       const flap = Math.abs(Math.sin(time * 13 + phase)) * 1.15;
       left.rotation.z = flap;
       right.rotation.z = -flap;
-      b.visible = Math.hypot(x - eye.x, z - eye.z) > 4;
+      // Close to the lens a butterfly is only a white scrap in the picture.
+      b.visible = Math.hypot(x - eye.x, z - eye.z) > 10;
     }
   }
 }

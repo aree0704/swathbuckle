@@ -67,8 +67,8 @@ export const SCENES = {
       standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 7.6, right: 1.7, up: 3.5, ahead: 18, aside: 6.2, high: 0.9, fov: 48 }));
     },
     duck: false,
-    dress({ hud }) {
-      hud.setHook('', 'NOT ONE LANE IS CUT.');
+    dress({ hud, field }) {
+      hud.setHook(`${field.plan.name}: ${field.crop.label}`.toUpperCase(), 'NOT ONE LANE IS CUT.');
     },
   },
 
