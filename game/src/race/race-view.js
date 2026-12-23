@@ -79,6 +79,12 @@ export class RaceView {
     if (!kart.grounded) TILT.lerp(UP, 0.5).normalize();
     root.quaternion.setFromUnitVectors(UP, TILT);
     root.rotateY(visual);
+    // A hit throws it up on two wheels: it leans hardest half way round and is down again when it can drive.
+    if (kart.spin > 0) {
+      const lean = Math.sin((spinTurn(kart) / 2) % Math.PI) * 0.34;
+      root.rotateZ(i % 2 ? -lean : lean);
+      root.position.y += Math.sin(lean) * 0.62;
+    }
     root.updateMatrixWorld();
     // Too far to see, or so near the lens that it would hide the mower you drive.
     const away = Math.hypot(kart.x - camera.position.x, kart.z - camera.position.z);
@@ -88,7 +94,7 @@ export class RaceView {
       model.casts = casts;
       root.traverse((part) => { if (part.isMesh && part.parent !== model.patches) part.castShadow = casts; });
     }
-    model.patches.visible = kart.grounded && casts;
+    model.patches.visible = kart.grounded && casts && !(kart.spin > 0);
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 7, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,

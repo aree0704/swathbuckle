@@ -44,7 +44,7 @@ export const SCENES = {
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tagSize, tint } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.85, tagSize: 0.98, tint: 0.6 });
+      const { tagAt, tagOff, tagHigh, tagSize, tint, haze } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.85, tagSize: 0.98, tint: 0.6, haze: 0.5 });
       // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
@@ -53,6 +53,7 @@ export const SCENES = {
       // Colours on the hill, where the lanes are a drawing; plain green under the wheels, where they are a road.
       view.view.shared.uOwnerTint.value = tint;
       view.view.shared.uOwnerNear.value = 0.2;
+      view.view.shared.uHazeDensity.value *= haze;
       tags.face(camera);
       view.scene.add(tags.group);
       hud.setHook(...HOOK);
