@@ -40,8 +40,9 @@ export class ChaseCamera {
     const s = this.shake * this.shake * 0.25 + (kart.tall > 0.5 ? 0.008 : 0) * Math.min(1, kart.speed / 10);
     const t = performance.now() * 0.05;
     eye.position.set(x + Math.sin(t * 1.3) * s, y + Math.sin(t * 1.9) * s, z + Math.cos(t * 1.1) * s);
-    const ahead = 7.5;
-    this.look.set(kart.x + sin * ahead, land.heightAt(kart.x + sin * ahead, kart.z + cos * ahead) * 0.5 + this.lift * 0.5 + 1.15, kart.z + cos * ahead);
+    // Raised over a rival, it also looks further down, so your mower stays clear of the bottom edge.
+    const ahead = 7.5 - this.rise * 0.9;
+    this.look.set(kart.x + sin * ahead, land.heightAt(kart.x + sin * ahead, kart.z + cos * ahead) * 0.5 + this.lift * 0.5 + 1.15 - this.rise * 0.35, kart.z + cos * ahead);
     eye.lookAt(this.look);
     eye.rotateZ(clamp(-kart.drift.side * 0.022, -0.05, 0.05));
     const fov = 56 + clamp(kart.speed - 12, 0, 14) * 0.55 + (kart.boosting ? 7 : 0);

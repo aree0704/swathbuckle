@@ -38,7 +38,11 @@ export class LeafCloud {
           mat3 m = turn(shape.xyz * vec3(1.0, 1.3, 0.8));
           // A leaf against the lens would hide the race: it shrinks as it comes close.
           float size = spot.w * smoothstep(0.9, 4.2, distance(cameraPosition, spot.xyz));
-          vec3 local = (position - vec3(0.0, 0.5, 0.0)) * vec3(look.w * size, size, size);
+          // Slim pieces are blades of grass, pointed at both ends and bent in the middle; wide ones are paper and petals.
+          float blade = 1.0 - smoothstep(0.42, 0.55, look.w);
+          float end = abs(position.y - 0.5) * 2.0;
+          vec3 local = (position - vec3(0.0, 0.5, 0.0)) * vec3(look.w * size, size, size * (1.0 + 1.2 * blade));
+          local.x *= mix(1.0, mix(1.15, 0.12, end), blade);
           vNormalW = m * vec3(0.0, 0.15, 1.0);
           vColor = look.rgb * (1.0 + shape.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(spot.xyz + m * local, 1.0);

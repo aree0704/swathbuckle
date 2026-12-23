@@ -14,9 +14,11 @@ const tuned = (query, numbers) => Object.fromEntries(Object.entries(numbers).map
 
 /** The camera you race with. */
 function driveBehind(camera, race) {
+  const settled = race.chaseRig !== undefined;
   const rig = (race.chaseRig ??= new ChaseCamera(1));
   rig.eye.aspect = camera.aspect;
-  rig.follow(race.you, race.field.land, 1 / 60, { karts: race.karts });
+  // In play the camera has followed for a minute already; here it gets three seconds to find its place.
+  for (let i = settled ? 1 : 180; i > 0; i--) rig.follow(race.you, race.field.land, 1 / 60, { karts: race.karts });
   camera.position.copy(rig.eye.position);
   camera.quaternion.copy(rig.eye.quaternion);
   camera.fov = rig.eye.fov;

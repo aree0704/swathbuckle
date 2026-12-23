@@ -10,7 +10,8 @@ export class ClippingsJet {
     this.leaves = leaves;
     this.random = random;
     this.owed = new Map();
-    this.fresh = [crop.lawnLight, crop.lawnDark, crop.mid, crop.tip, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar(i > 2 ? 1.35 : 1.1));
+    // Mostly the fresh green of the stem, so the fan shows against a ripe crop; some straw among it.
+    this.fresh = [crop.lawnLight, crop.lawnLight, crop.lawnDark, crop.lawnDark, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar([1.7, 1.35, 1.5, 1.05, 1.35][i]));
     this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
     this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
   }
@@ -18,7 +19,7 @@ export class ClippingsJet {
   /** Emits for one mower; `chute` and `bag` are points in the mower's own space. */
   emit(kart, model, dt, thin = 1) {
     const drifting = kart.drift.side !== 0;
-    const rate = (Math.min(34, kart.freshRate) * (drifting ? 190 : 60) + (drifting ? 60 : 0)) * thin;
+    const rate = (Math.min(34, kart.freshRate) * (drifting ? 300 : 60) + (drifting ? 60 : 0)) * thin;
     let owed = (this.owed.get(kart) ?? 0) + rate * dt;
     const { random } = this;
     const kit = model.kit;
@@ -28,14 +29,16 @@ export class ClippingsJet {
       const throwSide = drifting && random() < 0.1 ? -side : side;
       at.set(throwSide * -Math.abs(chute[0] || 0.7) * (drifting ? 0.95 : 1), 0.16 + random() * 0.14, kit.deck.at[2] + (random() - 0.6) * 0.7);
       if (!drifting) at.x = chute[0] || (random() - 0.5) * 1.2;
+      // In a slide it leaves behind the back wheel, so the deck and the wheel stay clean in the picture.
+      else at.z = kit.backWheels[0][2] - 0.45 - random() * 0.35;
       model.root.localToWorld(at);
       // A fan, not a cloud: everything leaves along one arc, fast pieces high and far, slow ones low.
       const fan = random();
-      const out = (drifting ? 3.4 + fan * 7.4 : 2.4 + fan * 3.2) * (0.9 + random() * 0.2);
+      const out = (drifting ? 3 + fan * 4.6 : 2.4 + fan * 3.2) * (0.9 + random() * 0.2);
       // In a slide the tail of the mower swings, so the fan trails out behind it like a rooster's.
       const trail = drifting ? -0.7 - fan * 0.5 - random() * 0.3 : (random() - 0.62) * 0.75;
       const carried = drifting ? 0.8 : 0.86;
-      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5) * (drifting ? 0.42 : 1), 0.35 + fan * (drifting ? 1.1 : 0.75), trail).transformDirection(model.root.matrixWorld).multiplyScalar(out);
+      way.set(Math.sign(drifting ? -throwSide : chute[0] || random() - 0.5) * (drifting ? 0.42 : 1), 0.35 + fan * (drifting ? 1.5 : 0.75), trail).transformDirection(model.root.matrixWorld).multiplyScalar(out);
       const petal = this.petals.length && random() < 0.05;
       const colour = petal ? this.petals[Math.floor(random() * this.petals.length)] : this.fresh[Math.floor(random() * this.fresh.length)];
       this.leaves.throw({
