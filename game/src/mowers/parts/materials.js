@@ -9,13 +9,12 @@ float dustNoise(vec3 x) {
     mix(mix(dustHash(i + vec3(0,0,1)), dustHash(i + vec3(1,0,1)), f.x), mix(dustHash(i + vec3(0,1,1)), dustHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
-// What years in the grass do to paint. How sharply the surface bends tells an edge from a panel: edges are rubbed to
-// primer and metal, whatever looks down is in shade, and the light of the sky runs along every outline.
+// What years in the grass do to paint. The bench has marked every rounded edge: those are rubbed down to
+// primer, whatever looks down is in shade, and the light of the sky runs along every outline.
 const WORN_GLSL = /* glsl */ `
-  float bend = length(fwidth(normal)) / max(length(fwidth(vViewPosition)), 1e-5);
   float seen = 1.0 - smoothstep(0.006, 0.03, length(fwidth(vViewPosition)));
   // Chips come in clusters, and a bent edge loses its paint long before a flat panel does.
-  float edge = smoothstep(1.6, 5.0, bend);
+  float edge = smoothstep(0.1, 0.8, vBevel);
   float chips = dustNoise(vOwn * 11.0) * 0.55 + dustNoise(vOwn * 43.0) * 0.45;
   float low = smoothstep(0.75, 0.3, vOwn.y);
   float rub = smoothstep(0.84 - edge * 0.34 - low * 0.1, 0.88 - edge * 0.27 - low * 0.1, chips) * seen;
@@ -44,10 +43,10 @@ const RIM_GLSL = /* glsl */ `
 export function weather(material, { dust = 0.6, top = 0.62, wear = 0.12, worn = false } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vOwn;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = position;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;${worn ? '\nattribute float bevel;\nvarying float vBevel;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvOwn = position;${worn ? '\nvBevel = bevel;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;\n${DUST_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;\n${worn ? 'varying float vBevel;\n' : ''}${DUST_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dustGrain = dustNoise(vOwn * 9.0) * 0.6 + dustNoise(vOwn * 31.0) * 0.4;
         float dustLow = smoothstep(${top.toFixed(2)}, 0.05, vOwn.y + (dustGrain - 0.5) * 0.45) * ${dust.toFixed(2)};

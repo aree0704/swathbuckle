@@ -33,11 +33,11 @@ export class Bench {
   }
 
   box(material, size, at, turn, round = 0.02) {
-    return this.add(material, new RoundedBoxGeometry(size[0], size[1], size[2], 2, Math.min(round, Math.min(...size) * 0.49)), { at, turn });
+    return this.add(material, roundedBox(size, round), { at, turn });
   }
 
   boxes(material, size, at, turn, round = 0.02) {
-    return this.both(material, new RoundedBoxGeometry(size[0], size[1], size[2], 2, Math.min(round, Math.min(...size) * 0.49)), { at, turn });
+    return this.both(material, roundedBox(size, round), { at, turn });
   }
 
   /** A bar from one point to another. */
@@ -84,6 +84,7 @@ export class Bench {
     const depth = Math.max(0.001, width - bevel * 2);
     const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 14 });
     geometry.translate(0, 0, -depth / 2);
+    markBevels(geometry, (x, y, z) => Math.abs(z) > 0.15 && Math.abs(z) < 0.97);
     geometry.rotateY(-Math.PI / 2);
     return this.add(material, geometry, { at, turn });
   }
@@ -110,8 +111,22 @@ export class Bench {
   }
 }
 
+function roundedBox(size, round) {
+  const geometry = new RoundedBoxGeometry(size[0], size[1], size[2], 2, Math.min(round, Math.min(...size) * 0.49));
+  return markBevels(geometry, (x, y, z) => Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 0.96);
+}
+
+/** Notes at each corner whether it lies on a rounded edge, where paint is the first to go. */
+function markBevels(geometry, onEdge) {
+  const n = geometry.getAttribute('normal');
+  const bevel = new Float32Array(n.count);
+  for (let i = 0; i < n.count; i++) bevel[i] = onEdge(n.getX(i), n.getY(i), n.getZ(i)) ? 1 : 0;
+  geometry.setAttribute('bevel', new THREE.BufferAttribute(bevel, 1));
+  return geometry;
+}
+
 function flipFaces(geometry) {
-  for (const name of ['position', 'normal', 'uv']) {
+  for (const name of ['position', 'normal', 'uv', 'bevel']) {
     const a = geometry.getAttribute(name);
     if (!a) continue;
     const n = a.itemSize;
@@ -129,7 +144,7 @@ export function weldPieces(pieces) {
   let count = 0;
   for (const p of pieces) count += p.getAttribute('position').count;
   const out = new THREE.BufferGeometry();
-  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['bevel', 1]]) {
     const all = new Float32Array(count * size);
     let o = 0;
     for (const p of pieces) {
@@ -148,6 +163,7 @@ function faceTheirNormals(geometry) {
   const p = geometry.getAttribute('position').array;
   const n = geometry.getAttribute('normal').array;
   const uv = geometry.getAttribute('uv').array;
+  const bevel = geometry.getAttribute('bevel').array;
   const swap = (list, a, b, size) => { for (let k = 0; k < size; k++) [list[a * size + k], list[b * size + k]] = [list[b * size + k], list[a * size + k]]; };
   for (let i = 0; i < p.length; i += 9) {
     const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2];
@@ -158,5 +174,6 @@ function faceTheirNormals(geometry) {
     swap(p, c + 1, c + 2, 3);
     swap(n, c + 1, c + 2, 3);
     swap(uv, c + 1, c + 2, 2);
+    swap(bevel, c + 1, c + 2, 1);
   }
 }
