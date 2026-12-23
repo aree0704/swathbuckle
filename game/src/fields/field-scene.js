@@ -39,7 +39,7 @@ export class FieldScene {
     const reach = detail === 'high' ? 130 : 95;
     const list = [new PlantField(field, this.shared, {
       where: 'course', close: cropShape(crop.shape, 'close'), far: cropShape(crop.shape, 'far'), perSquareMetre: 17 * crop.density * thin, height: crop.height, dense: 24, reach,
-      colours: { base: crop.base, mid: crop.mid, tip: crop.tip, petal: crop.petal ?? '#ffc21a', heart: crop.heart ?? '#5a3212' },
+      colours: { base: crop.base, mid: crop.mid, tip: crop.tip, petal: crop.petal ?? '#ffc21a', heart: crop.heart ?? (crop.shape === 'lavender' ? '#5f7a48' : '#5a3212') },
     })];
     for (const [kind, colour, share] of crop.flowers) {
       list.push(new PlantField(field, this.shared, {

@@ -3,6 +3,8 @@ import { makeRandom } from '../maths/random.js';
 import { EAR, HEART, PETAL, PlantBuilder } from './plant-builder.js';
 
 const TURN = Math.PI * 2;
+// How far up the spike each ring of buds sits, and how far its buds stand out.
+const LAVENDER_WHORLS = [[0, 0.026], [0.062, 0.031], [0.1, 0.03], [0.137, 0.026], [0.172, 0.021], [0.204, 0.013]];
 
 const CLOSE_SHAPES = {
   grass(plant, random) {
@@ -97,16 +99,21 @@ const CLOSE_SHAPES = {
     }
   },
   lavender(plant, random) {
-    for (let i = 0; i < 8; i++) {
-      const turn = (i / 8) * TURN + random.range(-0.4, 0.4);
+    // Narrow leaves at the foot: they are also what is left as stubble.
+    for (let i = 0; i < 4; i++) plant.ribbon({ turn: i * 1.7, lean: random.range(0.08, 0.16), height: random.range(0.34, 0.5), width: 0.011, steps: 2, random: random(), shade: 0.75 });
+    for (let i = 0; i < 7; i++) {
+      const turn = (i / 7) * TURN + random.range(-0.4, 0.4);
       const lean = random.range(0.05, 0.2);
-      const height = random.range(0.56, 0.8);
+      const height = random.range(0.6, 0.78);
       const seed = random();
       const r = random.range(0.02, 0.1);
-      plant.ribbon({ x: Math.cos(turn) * r, z: Math.sin(turn) * r, turn, lean, height, width: 0.006, steps: 2, taper: 0.3, random: seed, shade: 0.8 });
-      const hx = Math.cos(turn) * (r + lean);
-      const hz = Math.sin(turn) * (r + lean);
-      plant.ear({ x: hx, y: height - 0.05, z: hz, turn, tilt: 0.22, length: 0.24, width: 0.024, rings: 5, random: seed });
+      const [ox, oz] = [Math.cos(turn), Math.sin(turn)];
+      plant.ribbon({ x: ox * r, z: oz * r, turn, lean, height: height + 0.1, width: 0.0045, steps: 2, taper: 0.4, random: seed, kind: HEART });
+      // Whorls of small blunt buds with air between them, the lowest one set apart, the last a mere point.
+      LAVENDER_WHORLS.forEach(([up, wide], k) => {
+        const out = r + lean * (1 + up * 0.5);
+        for (let b = 0; b < 4; b++) plant.ribbon({ x: ox * out, z: oz * out, y: height - 0.06 + up, turn: turn + b * 1.571 + k * 0.785, lean: wide, height: 0.036, width: wide * 0.52, taper: 0.5, steps: 1, random: seed + k * 0.13, kind: EAR, shade: 0.7 + k * 0.05 + (b % 2) * 0.16 });
+      });
     }
   },
   fern(plant, random) {
