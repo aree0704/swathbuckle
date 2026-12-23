@@ -4,6 +4,8 @@ import { DRIFT_LEVELS } from '../driving/drift.js';
 
 const at = new THREE.Vector3();
 const way = new THREE.Vector3();
+// How far to the side, how high and how hard each tongue of a bursting bag is thrown.
+const TONGUES = [[-0.92, 0.62, 9], [-0.55, 0.95, 11], [-0.3, 0.45, 13], [0.02, 1.08, 12], [0.3, 0.6, 13], [0.6, 0.98, 10], [0.95, 0.5, 9]];
 
 export class ClippingsJet {
   constructor(leaves, crop, random) {
@@ -69,24 +71,34 @@ export class ClippingsJet {
   burst(kart, model, dt, thin) {
     const { random } = this;
     const [bx, by, bz] = model.kit.bag.at;
-    const count = Math.round(12000 * dt * thin + random());
+    const count = Math.round(17000 * dt * thin + random());
     // Which flank of the jet the sun is on: that one is bright, the other is in the jet's own shade.
     const sunny = way.set(1, 0, 0).transformDirection(model.root.matrixWorld).dot(this.leaves.sunDirection) >= 0 ? 1 : -1;
     for (let i = 0; i < count; i++) {
-      at.set(bx + (random() - 0.5) * 0.8, by - random() * 0.3, bz - 0.3);
+      at.set(bx + (random() - 0.5) * 0.55, by - random() * 0.3, bz - 0.3);
       model.root.localToWorld(at);
       // A hard core low behind the bag, and a crest that is flung up and opens like a cock's tail.
-      const crest = random() ** 1.25;
-      const flank = (random() + random()) - 1;
-      // One in nine is a whole long blade, thrown clear of the rest: they draw the edge of the jet.
-      const long = random() < 0.11;
-      way.set(flank * (0.3 + crest * (long ? 2.7 : 1.9)), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar((long ? 9 : 5) + random() * 8 - crest);
+      // It leaves the bag in tongues, a few thick ones side by side, with loose bits between them.
+      let crest = random() ** 1.25;
+      let flank = (random() + random()) - 1;
+      let force = 5 + random() * 8;
+      if (random() < 0.74) {
+        const [side, up, hard] = TONGUES[Math.floor(random() * TONGUES.length)];
+        const loose = random() * random();
+        flank = side + (random() - 0.5) * 0.34 * (0.25 + loose);
+        crest = Math.max(0, up + (random() - 0.5) * 0.3 * (0.25 + loose));
+        force = 4 + hard * random() ** 0.7;
+      }
+      // Nearly all of it is chopped short and tumbles, or the jet would look like a clump of standing reeds.
+      // One in thirty is a whole blade, thrown clear of the rest.
+      const long = random() < 0.035;
+      way.set(flank * (0.3 + crest * (long ? 2.7 : 1.9)), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(force + (long ? 3 : 0) - crest);
       const light = 0.56 + flank * sunny * 0.5 + (crest - 0.5) * 0.3 + (random() - 0.5) * 0.3 + (long ? 0.2 : 0);
       const colours = light > 0.42 ? this.sunlit : this.packed;
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
-        size: long ? 0.34 + random() * 0.22 : 0.13 + random() ** 3 * 0.2, slim: long ? 0.11 + random() * 0.05 : 0.2 + random() * 0.12,
-        colour: colours[Math.floor(random() * colours.length)], glow: Math.max(-0.26, Math.min(0.16, light - 0.6)), life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
+        size: long ? 0.24 + random() * 0.14 : 0.1 + random() ** 2 * 0.11, slim: long ? 0.13 + random() * 0.05 : random() < 0.5 ? 0.3 + random() * 0.08 : 0.44 + random() * 0.09,
+        colour: colours[Math.floor(random() * colours.length)], glow: Math.max(-0.26, Math.min(0.2, light - 0.58)), life: 0.35 + random() * 0.65, drag: 1.5, fall: 1.35, floor: kart.y + 0.04,
       });
     }
   }

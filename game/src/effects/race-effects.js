@@ -11,7 +11,8 @@ const DUST = color('#d9c48a');
 const POLLEN = color('#c9d873');
 const CHAFF = color('#e6e29a');
 const JUICE = color('#6f9a34');
-const STEAM =color('#f4f4f2');
+const PULP = color('#3f7426');
+const STEAM = color('#f4f4f2');
 const SMOKE = color('#8d8b88');
 const SPRAY = color('#d8efff');
 const STRAW = ['#f0c864', '#d9a441', '#fbe2a0'].map(color);
@@ -55,6 +56,8 @@ export class RaceEffects {
       const p = model.root.localToWorld(new THREE.Vector3(bx + (random() - 0.5) * 0.6, by - 0.05, bz - 0.5));
       const back = 0.42 + random() * 0.2;
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 2, vy: 1.4 + random() * 5.6, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.055, life: 0.4 + random() * 0.55 });
+      // Chopped so fine and packed so close that you cannot see through it: the root of the jet, gone in a moment.
+      for (let k = 0; k < 2; k++) this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.55 + (random() - 0.5) * 3.4, vy: 1.5 + random() * 6.5, vz: kart.vz * 0.55 + (random() - 0.5) * 3.4, size: 0.2 + random() * 0.2, grow: 1.5, colour: random() < 0.5 ? PULP : JUICE, alpha: 0.34, life: 0.22 + random() * 0.32 });
     }
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {
