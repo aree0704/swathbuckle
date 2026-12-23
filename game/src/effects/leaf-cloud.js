@@ -16,6 +16,7 @@ export class LeafCloud {
     this.drag = new Float32Array(limit);
     this.fall = new Float32Array(limit);
     this.floor = new Float32Array(limit);
+    this.lies = new Uint8Array(limit);
     const quad = new THREE.InstancedBufferGeometry();
     quad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.42, 0.5, 0.12, 0.42, 0.5, 0.12, -0.1, 1, 0, 0.1, 1, 0], 3));
     quad.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
@@ -77,8 +78,10 @@ export class LeafCloud {
     this.mesh.frustumCulled = false;
   }
 
-  /** o: {x,y,z, vx,vy,vz, size, colour (THREE.Color), slim, life, drag, fall, floor, glow}. A glow below 0 is shade. */
+  /** o: {x,y,z, vx,vy,vz, size, colour (THREE.Color), slim, life, drag, fall, floor, lies, glow}. A glow below 0 is shade. */
   throw(o) {
+    // A bursting bag goes through all the places in a second: it may not take those of paper that is still about.
+    for (let k = 0; k < 1200 && this.lies[this.next] && this.life[this.next] > 0; k++) this.next = (this.next + 1) % this.limit;
     const i = this.next;
     this.next = (this.next + 1) % this.limit;
     this.p.set([o.x, o.y, o.z], i * 3);
@@ -87,6 +90,7 @@ export class LeafCloud {
     this.drag[i] = o.drag ?? 1.4;
     this.fall[i] = o.fall ?? 1;
     this.floor[i] = o.floor ?? -999;
+    this.lies[i] = o.lies ? 1 : 0;
     this.spot.array.set([o.x, o.y, o.z, o.size], i * 4);
     this.look.array.set([o.colour.r, o.colour.g, o.colour.b, o.slim ?? 0.16], i * 4);
     this.shape.array.set([o.x * 9.1 + i, o.z * 7.7, i * 1.7, o.glow ?? 0], i * 4);
@@ -110,7 +114,9 @@ export class LeafCloud {
       if (p[o + 1] < this.floor[i]) {
         p[o + 1] = this.floor[i];
         v[o] = v[o + 1] = v[o + 2] = 0;
-        life[i] = Math.min(life[i], 0.6);
+        // Clippings vanish among the blades they fall on; paper lies on top of them for a while.
+        if (!this.lies[i]) life[i] = Math.min(life[i], 0.6);
+        else if (this.lies[i] === 1) { this.lies[i] = 2; life[i] = 14; }
       } else {
         shape.array[q] += dt * 9;
         shape.array[q + 1] += dt * 7;

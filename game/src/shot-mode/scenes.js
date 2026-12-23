@@ -90,6 +90,11 @@ export const SCENES = {
     during(race, view) {
       const { you, field } = race;
       const left = field.path.count * 3 - you.travel;
+      // The first handfuls go up too early, as they always do, and are down on the grass by now.
+      if (left < 56 && !race.paperEarly) {
+        race.paperEarly = true;
+        view.effects.confetti(field.path.x[0], you.y - 1.5, field.path.z[0], 420, 22);
+      }
       if (left > 9 || race.paperThrown) return;
       race.paperThrown = true;
       view.effects.confetti(field.path.x[0], you.y + 2.6, field.path.z[0], 460, 17);

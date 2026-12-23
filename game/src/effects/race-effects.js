@@ -130,7 +130,8 @@ export class RaceEffects {
   confetti(x, y, z, count, width) {
     const { random } = this;
     for (let i = 0; i < count; i++) {
-      this.leaves.throw({ x: x + (random() - 0.5) * width, y: y + random() * 5, z: z + (random() - 0.5) * width * 0.6, vx: (random() - 0.5) * 3, vy: random() * 2, vz: (random() - 0.5) * 3, size: 0.13 + random() * 0.13, slim: 0.62, colour: CONFETTI[Math.floor(random() * CONFETTI.length)], life: 2.5 + random() * 2.5, drag: 1.9, fall: 0.22 });
+      const [px, pz] = [x + (random() - 0.5) * width, z + (random() - 0.5) * width * 0.6];
+      this.leaves.throw({ x: px, y: y + random() * 5, z: pz, floor: this.heightAt(px, pz) + 0.09, lies: true, vx: (random() - 0.5) * 3, vy: random() * 2, vz: (random() - 0.5) * 3, size: 0.13 + random() * 0.13, slim: 0.62, colour: CONFETTI[Math.floor(random() * CONFETTI.length)], life: 4 + random() * 3, drag: 1.9, fall: 0.22 });
     }
   }
 
