@@ -1,5 +1,9 @@
 # SWATHBUCKLE: tall grass is slow, so mow your own shortcut - 1,000 fields all raced to the finish, 8 mowers, 8 items, every swath stays cut for 3 laps
 
+[![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/aree0704/swathbuckle/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/aree0704/swathbuckle/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+
 A kart racer on ride-on mowers, played in the browser. The grass is the track.
 
 **The one rule: tall grass is slow, cut grass is road, and it stays cut.** Wherever anyone drives, a lane is cut into the standing crop and stays there for the whole race: in the field you see, on the minimap, and in the speed under your wheels.
