@@ -1,5 +1,5 @@
 // One step of driving: throttle against the grass, steering with weight, grip, slopes, jumps.
-import { approach, clamp, ease } from '../maths/scalars.js';
+import { approach, clamp, ease, wrapAngle } from '../maths/scalars.js';
 import { spendBag } from '../bag/clippings-bag.js';
 import { stepDrift } from './drift.js';
 import { feelGround, groundSpeed, thicketDrag } from './top-speed.js';
@@ -48,6 +48,7 @@ export function driveKart(kart, race, dt) {
   if (drift) turn = drift * h.steer;
   if (!kart.grounded) turn *= 0.35;
   kart.heading -= turn * dt;
+  freeTheNose(kart, input, race, forward, dt);
 
   const wet = kart.wet > 0 ? 0.24 : 1;
   const hold = (kart.drift.side ? 2.7 : 8.5) * h.grip * crop.grip * wet * (kart.grounded ? 1 : 0.06);
@@ -67,6 +68,24 @@ export function driveKart(kart, race, dt) {
   kart.x += kart.vx * dt;
   kart.z += kart.vz * dt;
   ride(kart, race, dt);
+}
+
+/**
+ * A mower that stands with its nose against a wall cannot steer, because it does not roll. Whoever keeps the
+ * throttle down for a moment is swung round towards the open field instead of standing there until they think of
+ * reversing. (Rivals back out by themselves a little sooner.)
+ */
+function freeTheNose(kart, input, race, forward, dt) {
+  // Once it has begun to swing, it goes on until the mower really rolls again.
+  const pinned = kart.grounded && input.throttle > 0.3 && Math.abs(forward) < (kart.pinned > 1.25 ? 4.5 : 1.2);
+  kart.pinned = pinned ? kart.pinned + dt : 0;
+  if (kart.pinned < 1.25) return;
+  const { corridor } = race.field;
+  const gx = corridor.distanceToEdge(kart.x + 1, kart.z) - corridor.distanceToEdge(kart.x - 1, kart.z);
+  const gz = corridor.distanceToEdge(kart.x, kart.z + 1) - corridor.distanceToEdge(kart.x, kart.z - 1);
+  if (gx * gx + gz * gz < 0.01) return;
+  const off = wrapAngle(Math.atan2(-gx, -gz) - kart.heading);
+  kart.heading += clamp(off, -1, 1) * 2.4 * dt;
 }
 
 const IDLE = { throttle: 0, brake: 0, steer: 0, hop: false, boost: false, item: false };

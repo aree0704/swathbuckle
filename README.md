@@ -14,7 +14,7 @@ A kart racer on ride-on mowers, played in the browser. The grass is the track.
 - Drifting cuts a wider lane and charges a boost. A lane driven twice is rolled into stripes, and is a little faster still.
 - The seven rivals play by the same rule. Each one weighs following a lane against cutting a corner, and really cuts the field you race on.
 
-![Lap 2: your mower in a lane it has just cut, the lap 1 road beside it](screenshots/1-cut-your-own-road.jpg)
+![Lap 2: your mower comes out of the road it cut on lap 1, bag bursting, in front of the seven who took the long way round](screenshots/1-cut-your-own-road.jpg)
 
 ## Run it
 
@@ -47,7 +47,7 @@ Press the throttle just before the flag drops for a clean start.
 - **Your gap book**: every hidden gap you cut open yourself is written down, and the field card says how many you have found.
 - **Today's field**: the same numbered field for everybody, a new one every day.
 
-Options set the rivals to easy, fair or hard. On fair, a beginner who only holds the throttle, follows the cut lanes and bursts a full bag comes home a few seconds behind the winner; drifting and hidden gaps win those seconds back. `node tools/plain-driver.mjs fair` measures it.
+Options set the rivals to easy, fair or hard. On fair, a beginner who holds the throttle, follows the cut lanes and bursts a full bag usually comes home 4th to 6th; opening one hidden gap is worth about half a place more on average, and drifting wins the rest. `node tools/plain-driver.mjs fair` measures it with four plain drivers on all twelve fields.
 
 ## Twelve fields, twelve crops
 
@@ -55,7 +55,7 @@ The crop changes how the rule plays.
 
 | Field | Crop | Cut / tall, km/h | What is different |
 | --- | --- | --- | --- |
-| Long Acre | meadow hay | 64 / 39 | The far half climbs a hill under a windmill, so you can read every lane from the start |
+| Long Acre | meadow hay | 64 / 39 | The far half climbs a hill, so from the valley you can read everybody's lanes. The first gap comes out just ahead of the pack |
 | Goldenhall | wheat | 63 / 34 | Slow to cut, but the bag fills twice as fast |
 | Sunny Side | sunflowers | 62 / 36 | Over your head: you race blind until somebody has cut |
 | Clover Down | red clover | 66 / 45 | Hardly slows you and hardly fills the bag |

@@ -49,6 +49,7 @@ export function makeKart(field, mower, place, driver) {
     held: { hop: false, item: false },
     gapsUsed: new Set(),
     wallTouch: 0,
+    pinned: 0,
   };
 }
 

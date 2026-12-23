@@ -40,16 +40,16 @@ export const SCENES = {
       standFree(camera, race, tuned(query, { head: 217, back: 4.6, right: -0.4, up: 3, ahead: 20, aside: -5.4, high: -1.3, fov: 61 }));
     },
     duck: false,
-    rush: () => 0.08,
+    rush: () => 0.05,
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 20, tagOff: -3, tagHigh: 0.9, tint: 0.5 });
+      const { tagAt, tagOff, tagHigh, tagSize, tint } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.5, tagSize: 0.98, tint: 0.5 });
       // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
       const opened = race.gapBook[0];
-      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: 1.95 });
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
