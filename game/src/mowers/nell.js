@@ -20,8 +20,7 @@ export default {
     b.slab('paint', [[0.2, 0.56], [0.2, 0.96], [0.42, 1.03], [0.8, 1.0], [1.06, 0.92], [1.12, 0.78], [1.1, 0.56], [0.65, 0.53]], 0.54, { bevel: 0.07 });
     b.box('trim', [0.09, 0.012, 0.74], [0, 1.093, 0.6], [0.05, 0, 0], 0.005);
     b.boxes('trim', [0.008, 0.045, 0.78], [0.274, 0.88, 0.62], [0.03, 0, 0], 0.003);
-    addVents(b, { side: 1, count: 6, at: [0.272, 0.71, 0.42], size: [0.17, 0.026], gap: 0.062, turn: 0.25 });
-    addVents(b, { side: -1, count: 6, at: [0.272, 0.71, 0.42], size: [0.17, 0.026], gap: 0.062, turn: 0.25 });
+    for (const side of [-1, 1]) addVents(b, { side, count: 6, at: [0.272, 0.71, 0.62], size: [0.17, 0.026], gap: 0.055, turn: 0.25 });
     b.box('chrome', [0.4, 0.31, 0.06], [0, 0.71, 1.18], [0.02, 0, 0], 0.028);
     for (let k = 0; k < 7; k++) b.box('dark', [0.034, 0.25, 0.03], [-0.15 + k * 0.05, 0.71, 1.202], [0.02, 0, 0], 0.01);
     for (const x of [-0.2, 0.2]) addLamp(b, [x, 0.95, 1.17], 0.07);
@@ -57,6 +56,7 @@ export default {
     const deck = makeRotaryDeck(PAINTS, { width: 1.36, depth: 0.7, spindles: 2, chute: -1 });
     return {
       body: b.weld(),
+      sideNumber: { at: [0.281, 0.735, 0.41], size: 0.3 },
       paints: PAINTS,
       wheels: [
         { object: makeWheel(PAINTS, { radius: 0.42, width: 0.32 }), at: [0.57, 0.42, -0.55] },

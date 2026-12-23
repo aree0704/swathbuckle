@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, ease } from '../maths/scalars.js';
 import { makeDriver, reachFor } from './parts/driver.js';
 import { makePennant } from './parts/fittings.js';
+import { numberPlate } from './parts/grass-bag.js';
 
 export class MowerModel {
   constructor(mower) {
@@ -13,6 +14,7 @@ export class MowerModel {
     const kit = mower.build();
     this.kit = kit;
     this.sprung.add(kit.body);
+    if (kit.sideNumber) this.paintSides(kit.sideNumber);
     this.wheels = kit.wheels.map((spec) => this.fitWheel(spec));
     if (kit.deck) {
       kit.deck.group.position.set(...kit.deck.at);
@@ -36,6 +38,17 @@ export class MowerModel {
     this.pitch = 0;
     this.spin = 0;
     this.shake = 0;
+  }
+
+  /** The racing number on both flanks, where the hood has room for it. */
+  paintSides({ at: [x, y, z], size }) {
+    for (const s of [-1, 1]) {
+      const plate = numberPlate(this.mower.number, this.mower.colour);
+      plate.position.set(s * x, y, z);
+      plate.rotation.y = (s * Math.PI) / 2;
+      plate.scale.setScalar(size);
+      this.sprung.add(plate);
+    }
   }
 
   fitWheel(spec) {
