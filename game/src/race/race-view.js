@@ -97,11 +97,12 @@ export class RaceView {
       root.traverse((part) => { if (part.isMesh && part.parent !== model.patches) part.castShadow = casts; });
     }
     model.patches.visible = kart.grounded && casts && !(kart.spin > 0);
+    const passed = lead && kart !== lead ? justPassed(kart, lead) : 0;
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 7, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,
       rough: Math.min(1, Math.abs(kart.speed) / 12) * (0.35 + kart.tall * 0.65), push: kart.push, cheer: kart.place === 1 || kart.finished ? cheer : 0, idle: this.race.phase === 'ready',
-      look: this.glance(kart), shock: kart.spin > 0 || model.startled > this.time || !kart.grounded ? 1 : 0, rush: kart.boosting ? 1 : 0,
+      look: passed || this.glance(kart), shock: kart.spin > 0 || model.startled > this.time || !kart.grounded ? 1 : passed ? 0.62 : 0, rush: kart.boosting ? 1 : 0,
     }, dt);
     const wide = kart.wide > 0 ? 1.75 : 1;
     const { group } = model.kit.deck;
@@ -150,6 +151,17 @@ export class RaceView {
     this.tyreMarks.dispose();
     for (const model of this.models) model.dispose();
   }
+}
+
+/** Whoever is overtaken by a bag boost turns to stare and shouts after it: the angle to the one in front, or 0. */
+function justPassed(kart, lead) {
+  if (!lead.boosting || lead.travel < kart.travel) return 0;
+  const dx = lead.x - kart.x;
+  const dz = lead.z - kart.z;
+  if (dx * dx + dz * dz > 15 * 15) return 0;
+  const ahead = dx * Math.sin(kart.heading) + dz * Math.cos(kart.heading);
+  const left = dx * Math.cos(kart.heading) - dz * Math.sin(kart.heading);
+  return clamp(Math.atan2(left, ahead), -1.2, 1.2) || 0.01;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);

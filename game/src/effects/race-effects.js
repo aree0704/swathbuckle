@@ -47,6 +47,7 @@ export class RaceEffects {
       const p = model.root.localToWorld(new THREE.Vector3(wx, 0.12, wz - 0.2));
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.3 + (random() - 0.5), vy: 0.5 + random() * 0.6, vz: kart.vz * 0.3 + (random() - 0.5), size: 0.16 + random() * 0.16, grow: 0.9, colour: DUST, alpha: 0.13 + (kart.drift.side ? 0.09 : 0), life: 0.6 + random() * 0.5 });
     }
+    if (!yours && away < 45 && kart.grounded) this.deckDust(kart, model, moving, dt);
     if (yours) this.leaves.carry.set(kart.vx, 0, kart.vz);
     // The bag bursts: a rolling cloud of chaff with the sun in it, under the flying blades.
     if (kart.bursting) for (let n = 130 * dt * thin + random(); n >= 1; n--) {
@@ -67,6 +68,20 @@ export class RaceEffects {
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5, vy: 1.3, vz: kart.vz * 0.5, size: steam ? 0.15 : 0.06, grow: steam ? 0.7 : 0.4, colour: steam ? STEAM : SMOKE, alpha: steam ? 0.24 : 0.2, life: steam ? 1.2 : 0.6 });
     }
     if (kart.spin > 0 && random() < dt * 58) this.stars(kart, 1);
+  }
+
+  /** A rival's blades never rest: chaff and low dust roll out from under both ends of the deck, below its paint. */
+  deckDust(kart, model, moving, dt) {
+    const { random } = this;
+    const reach = kart.mower.handling.deck * 0.55;
+    for (let n = 34 * dt * moving + random(); n >= 1; n--) {
+      const side = random() < 0.5 ? -1 : 1;
+      const p = model.root.localToWorld(new THREE.Vector3(side * reach * (0.8 + random() * 0.3), 0.12, 0.5 - random() * 1.2));
+      const out = side * (1 + random() * 1.8);
+      const [vx, vz] = [kart.vx * 0.45 + Math.cos(kart.heading) * out, kart.vz * 0.45 - Math.sin(kart.heading) * out];
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx, vy: 0.35 + random() * 0.5, vz, size: 0.16 + random() * 0.16, grow: 0.9, colour: DUST, alpha: 0.15, life: 0.45 + random() * 0.4 });
+      for (let k = 0; k < 2; k++) this.leaves.throw({ x: p.x, y: p.y + 0.05, z: p.z, vx: vx * 1.25, vy: 1.1 + random() * 1.7, vz: vz * 1.25, size: 0.09 + random() * 0.1, slim: 0.18, colour: random() < 0.4 ? CHAFF : this.jet.fresh[Math.floor(random() * this.jet.fresh.length)], life: 0.5 + random() * 0.4, floor: kart.y + 0.04 });
+    }
   }
 
   stars(kart, count) {

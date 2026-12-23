@@ -30,7 +30,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [1, 2.3], duke: [-1.5, 6.3], reel: [-9.5, 2.4], puffin: [-15, 5.4], unit: [-19, 4.8], lady: [-26, 3], damson: [-33, 4] },
+    marks: { quick: [1, 2.3], duke: [-1.5, 6.3], reel: [-9.5, 2.4], puffin: [-15.5, 6], unit: [-21.5, 4.3], lady: [-28, 5.6], damson: [-36, 4.4] },
     lanes: { quick: 4.4, reel: 3.2, duke: 4, unit: 5.4, lady: 4.6, puffin: 3, damson: 5 },
     cue(kart, race) {
       const { you } = race;
