@@ -37,19 +37,19 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standFree(camera, race, tuned(query, { head: 217, back: 4.6, right: -0.4, up: 3, ahead: 20, aside: -5.4, high: -1.3, fov: 61 }));
+      standFree(camera, race, tuned(query, { head: 216, back: 5, right: -0.4, up: 3.5, ahead: 20, aside: -5.4, high: -1.5, fov: 61 }));
     },
     duck: false,
     rush: () => 0.05,
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tagSize, tint } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.5, tagSize: 0.98, tint: 0.5 });
+      const { tagAt, tagOff, tagHigh, tagSize, tint } = tuned(query, { tagAt: 9.5, tagOff: -3, tagHigh: 1.85, tagSize: 0.98, tint: 0.1 });
       // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
       const opened = race.gapBook[0];
-      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize });
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
@@ -59,8 +59,8 @@ export const SCENES = {
 
   grid: {
     frame(camera, race, query) {
-      // From the far side of the uncut hay, over the ears, into eight faces.
-      standFree(camera, race, tuned(query, { head: 190, back: 24, right: 0, up: 4.2, ahead: 10, aside: -0.5, high: 1.2, fov: 20 }));
+      // From the start line, at the height of a marshal on a bale, into eight faces.
+      standFree(camera, race, tuned(query, { head: 191, back: 10.6, right: 0, up: 3, ahead: 10, aside: -0.5, high: 1.05, fov: 37 }));
     },
     duck: false,
     dress({ hud }) {

@@ -135,7 +135,7 @@ void main() {
   int who = int(cutHere.g * 255.0 + 0.5);
   if (who > 0 && who < 9) lawn = mix(lawn, uOwnerColor[who] * (0.35 + dot(lawn, vec3(0.4))), uOwnerTint * 0.4);
   lawn *= 0.72 + 0.5 * up;
-  lawn = mix(lawn, mix(uMid, uTip, 0.6) * (0.6 + 0.62 * up), stalks * 0.62);
+  lawn = mix(lawn, mix(uMid, uTip, 0.6) * (0.6 + 0.62 * up), stalks * 0.3);
   #ifndef FLOWER
   stem = mix(lawn, stem, smoothstep(0.08, 0.5, tall));
   #endif

@@ -12,9 +12,9 @@ export class ClippingsJet {
     this.owed = new Map();
     // Mostly the fresh green of the stem, so the fan shows against a ripe crop; some straw among it.
     this.fresh = [crop.lawnLight, crop.lawnLight, crop.lawnDark, crop.lawnDark, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar([1.7, 1.35, 1.5, 1.05, 1.35][i]));
-    // What bursts out of the bag has sweated in there: the wettest, brightest green of the day, on every field.
-    this.juicy = ['#8fd420', '#b8ea3c', '#6db51a', '#a5e02c', '#4f9a16', '#e2ee7a'].map((c) => new THREE.Color(c));
-    this.petals =crop.flowers.map((f) => new THREE.Color(f[1]));
+    // What bursts out of the bag is lighter than any lane it flies over: lime and pale straw, on every field.
+    this.juicy = ['#c4f23c', '#e4f77a', '#9be024', '#d6f552', '#6fbf1c', '#fbf6b4'].map((c) => new THREE.Color(c));
+    this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
     this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
   }
 
@@ -74,7 +74,7 @@ export class ClippingsJet {
       model.root.localToWorld(at);
       // A hard core low behind the bag, and a crest that is flung up and opens like a cock's tail.
       const crest = random() ** 1.25;
-      way.set((random() - 0.5) * (0.3 + crest * 1.5), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
+      way.set((random() - 0.5) * (0.3 + crest * 2.7), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
         size: 0.1 + random() ** 3 * 0.18, slim: 0.17 + random() * 0.1, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,

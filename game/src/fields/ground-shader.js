@@ -136,7 +136,7 @@ void main() {
     // The rows it was sown in, still there after the first cut: straw on the row, shade between two of them.
     float sown = 1.0 - smoothstep(0.28, 0.6, abs(fract(dot(xz, vec2(0.83, 0.56)) / 0.42) - 0.5) * 2.0);
     float fresh = step(0.5, passes) * (1.0 - 0.75 * smoothstep(1.5, 4.0, passes)) * (1.0 - smoothstep(16.0, 48.0, away));
-    lawn = mix(lawn, mix(uMid, uTip, 0.5) * (0.5 + 0.7 * grain), sown * fresh * 0.42) * (1.0 - 0.2 * (1.0 - sown) * fresh);
+    lawn = mix(lawn, mix(uMid, uTip, 0.5) * (0.5 + 0.7 * grain), sown * fresh * 0.22) * (1.0 - 0.2 * (1.0 - sown) * fresh);
     int who = int(cell.g * 255.0 + 0.5);
     if (who > 0 && who < 9) {
       float l = dot(lawn, vec3(0.3, 0.6, 0.1));

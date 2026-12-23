@@ -54,6 +54,8 @@ void main() {
   float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = max(mix(vec3(grey), c, uSaturation), 0.0);
   c = mix(c * vec3(0.965, 0.99, 1.045), c * vec3(1.025, 1.0, 0.955), smoothstep(0.08, 0.6, grey));
+  // A little more depth between the lit ears and the shade at their feet.
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
   vec2 q = vUv - 0.5;
   c *= 1.0 - dot(q, q) * 0.34;
   c = clamp(c, 0.0, 1.0);
@@ -75,7 +77,7 @@ export class PictureFinish {
     this.shrink = pass(SHRINK, { uFrom: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.grow = pass(GROW, { uFrom: { value: null }, uSame: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.finish = pass(FINISH, {
-      uFrom: { value: null }, uGlow: { value: null }, uExposure: { value: 0.92 }, uGlowAmount: { value: 0.09 }, uRush: { value: 0 }, uSaturation: { value: 1.03 }, uFocus: { value: new THREE.Vector2(0.5, 0.5) },
+      uFrom: { value: null }, uGlow: { value: null }, uExposure: { value: 0.92 }, uGlowAmount: { value: 0.045 }, uRush: { value: 0 }, uSaturation: { value: 1.03 }, uFocus: { value: new THREE.Vector2(0.5, 0.5) },
     });
     this.targets = [];
   }
