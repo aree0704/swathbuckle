@@ -12,8 +12,9 @@ export class ClippingsJet {
     this.owed = new Map();
     // Mostly the fresh green of the stem, so the fan shows against a ripe crop; some straw among it.
     this.fresh = [crop.lawnLight, crop.lawnLight, crop.lawnDark, crop.lawnDark, crop.tip].map((c, i) => new THREE.Color(c).multiplyScalar([1.7, 1.35, 1.5, 1.05, 1.35][i]));
-    // What bursts out of the bag is lighter than any lane it flies over: lime and pale straw, on every field.
-    this.juicy = ['#c4f23c', '#e4f77a', '#9be024', '#d6f552', '#6fbf1c', '#fbf6b4'].map((c) => new THREE.Color(c));
+    // What bursts out of the bag: packed and dark where it leaves, sunlit blades and straw where the jet opens.
+    this.packed = ['#467a26', '#558c2e', '#699c38', '#3b6a22'].map((c) => new THREE.Color(c));
+    this.sunlit = ['#8fb83c', '#a9cc55', '#74a332', '#c3d873', '#e3d38c'].map((c) => new THREE.Color(c));
     this.petals = crop.flowers.map((f) => new THREE.Color(f[1]));
     this.charged = DRIFT_LEVELS.map((level) => new THREE.Color(level.colour));
   }
@@ -69,15 +70,23 @@ export class ClippingsJet {
     const { random } = this;
     const [bx, by, bz] = model.kit.bag.at;
     const count = Math.round(12000 * dt * thin + random());
+    // Which flank of the jet the sun is on: that one is bright, the other is in the jet's own shade.
+    const sunny = way.set(1, 0, 0).transformDirection(model.root.matrixWorld).dot(this.leaves.sunDirection) >= 0 ? 1 : -1;
     for (let i = 0; i < count; i++) {
       at.set(bx + (random() - 0.5) * 0.8, by - random() * 0.3, bz - 0.3);
       model.root.localToWorld(at);
       // A hard core low behind the bag, and a crest that is flung up and opens like a cock's tail.
       const crest = random() ** 1.25;
-      way.set((random() - 0.5) * (0.3 + crest * 2.7), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
+      const flank = (random() + random()) - 1;
+      // One in nine is a whole long blade, thrown clear of the rest: they draw the edge of the jet.
+      const long = random() < 0.11;
+      way.set(flank * (0.3 + crest * (long ? 2.7 : 1.9)), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar((long ? 9 : 5) + random() * 8 - crest);
+      const light = 0.56 + flank * sunny * 0.5 + (crest - 0.5) * 0.3 + (random() - 0.5) * 0.3 + (long ? 0.2 : 0);
+      const colours = light > 0.42 ? this.sunlit : this.packed;
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
-        size: 0.13 + random() ** 3 * 0.24, slim: 0.2 + random() * 0.12, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
+        size: long ? 0.34 + random() * 0.22 : 0.13 + random() ** 3 * 0.2, slim: long ? 0.11 + random() * 0.05 : 0.2 + random() * 0.12,
+        colour: colours[Math.floor(random() * colours.length)], glow: Math.max(-0.26, Math.min(0.16, light - 0.6)), life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
       });
     }
   }

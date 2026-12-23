@@ -6,6 +6,7 @@ const GRAVITY = 9.5;
 export class LeafCloud {
   constructor(limit = 5000, sunDirection, sunColour, skyColour) {
     this.limit = limit;
+    this.sunDirection = sunDirection;
     this.next = 0;
     this.alive = 0;
     this.p = new Float32Array(limit * 3);
@@ -53,7 +54,7 @@ export class LeafCloud {
           vec3 rush = move - uCarry;
           float fast = length(rush);
           vec3 tip = normalize(m[1] * 1.6 + rush * 0.26 * blade);
-          float streak = 1.0 + blade * min(fast * 0.06, 1.2);
+          float streak = 1.0 + blade * min(fast * 0.085, 1.9);
           local.x *= 1.0 / sqrt(streak);
           // Turned half towards the eye, so that a cloud of blades is never a cloud of thin edges.
           vec3 across = normalize(cross(tip, m[2]) + cross(tip, normalize(cameraPosition - spot.xyz)) * 1.4 * blade);
@@ -76,7 +77,7 @@ export class LeafCloud {
     this.mesh.frustumCulled = false;
   }
 
-  /** o: {x,y,z, vx,vy,vz, size, colour (THREE.Color), slim, life, drag, fall, floor, glow}. */
+  /** o: {x,y,z, vx,vy,vz, size, colour (THREE.Color), slim, life, drag, fall, floor, glow}. A glow below 0 is shade. */
   throw(o) {
     const i = this.next;
     this.next = (this.next + 1) % this.limit;

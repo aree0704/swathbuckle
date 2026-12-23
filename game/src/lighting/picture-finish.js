@@ -73,11 +73,11 @@ export class PictureFinish {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
     const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: QUAD_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-    this.bright = pass(BRIGHT, { uFrom: { value: null }, uTexel: { value: new THREE.Vector2() }, uFloor: { value: 1.15 } });
+    this.bright = pass(BRIGHT, { uFrom: { value: null }, uTexel: { value: new THREE.Vector2() }, uFloor: { value: 1.5 } });
     this.shrink = pass(SHRINK, { uFrom: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.grow = pass(GROW, { uFrom: { value: null }, uSame: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.finish = pass(FINISH, {
-      uFrom: { value: null }, uGlow: { value: null }, uExposure: { value: 0.92 }, uGlowAmount: { value: 0.045 }, uRush: { value: 0 }, uSaturation: { value: 1.03 }, uFocus: { value: new THREE.Vector2(0.5, 0.5) },
+      uFrom: { value: null }, uGlow: { value: null }, uExposure: { value: 0.86 }, uGlowAmount: { value: 0.028 }, uRush: { value: 0 }, uSaturation: { value: 1.03 }, uFocus: { value: new THREE.Vector2(0.5, 0.5) },
     });
     this.targets = [];
   }

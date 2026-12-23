@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FIELD_SIZE } from '../fields/land.js';
 import { makeRandom } from '../maths/random.js';
 import { PLANT_FRAGMENT, PLANT_VERTEX } from './plant-shader.js';
+import { turfColour } from './turf-colour.js';
 
 const TILE = 16;
 
@@ -25,6 +26,8 @@ export class PlantField {
   makeMaterial(field, shared, o) {
     const crop = field.crop;
     const color = (hex) => new THREE.Color(hex);
+    // Pasture is grass like the lanes; what is sown on the course keeps the colour of its crop.
+    const stem = o.where === 'verge' ? turfColour : color;
     const defines = {};
     if (o.where === 'course') defines.ON_COURSE = 1;
     if (o.flower) defines.FLOWER = 1;
@@ -36,13 +39,13 @@ export class PlantField {
       lights: true,
       side: THREE.DoubleSide,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, {
-        uBase: { value: color(o.colours.base) },
-        uMid: { value: color(o.colours.mid) },
-        uTip: { value: color(o.colours.tip) },
+        uBase: { value: stem(o.colours.base) },
+        uMid: { value: stem(o.colours.mid) },
+        uTip: { value: stem(o.colours.tip) },
         uPetal: { value: color(o.colours.petal ?? '#ffffff') },
         uHeart: { value: color(o.colours.heart ?? '#5a3a14') },
-        uLawnDark: { value: color(crop.lawnDark) },
-        uLawnLight: { value: color(crop.lawnLight) },
+        uLawnDark: { value: turfColour(crop.lawnDark) },
+        uLawnLight: { value: turfColour(crop.lawnLight) },
         uPlantHeight: { value: o.height },
         uTuftWidth: { value: o.tuftWidth ?? 1 },
         uFade: { value: new THREE.Vector2(o.dense ?? 26, this.reach) },

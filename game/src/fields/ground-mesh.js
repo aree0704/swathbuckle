@@ -1,6 +1,7 @@
 // Two meshes: a fine one for the field you race in and a wide one for the country around it.
 import * as THREE from 'three';
 import { carpetPickOf } from '../grass/plant-field.js';
+import { turfColour } from '../grass/turf-colour.js';
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground-shader.js';
 import { FIELD_SIZE, countryHeight } from './land.js';
 
@@ -37,11 +38,11 @@ function makeGroundMaterial(field, shared, inField) {
       uTip: { value: color(crop.tip) },
       uFlowerTint: { value: color(flower?.[1] ?? crop.tip) },
       uFlowerShare: { value: Math.min(0.92, (flower?.[2] ?? 0) * 0.32) },
-      uLawnDark: { value: color(crop.lawnDark) },
-      uLawnLight: { value: color(crop.lawnLight) },
-      uPasture: { value: color(plan.pasture?.[0] ?? '#5d8f2f') },
-      uPastureDry: { value: color(plan.pasture?.[1] ?? '#a2a245') },
-      uFarms: { value: (plan.farms ?? FARMS).map(color) },
+      uLawnDark: { value: turfColour(crop.lawnDark) },
+      uLawnLight: { value: turfColour(crop.lawnLight) },
+      uPasture: { value: turfColour(plan.pasture?.[0] ?? '#5d8f2f') },
+      uPastureDry: { value: turfColour(plan.pasture?.[1] ?? '#a2a245') },
+      uFarms: { value: (plan.farms ?? FARMS).map(turfColour) },
       uStartLine: { value: new THREE.Vector4(path.x[0], path.z[0], 0, 0) },
       uStartWay: { value: new THREE.Vector2(path.dx[0], path.dz[0]) },
       uCanopy: { value: new THREE.Vector2(22, 60) },

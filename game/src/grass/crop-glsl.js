@@ -61,7 +61,8 @@ vec2 windLean(vec2 xz) {
 vec3 hazed(vec3 color, vec3 world, vec3 eye) {
   vec3 ray = world - eye;
   float d = length(ray);
-  float amount = 1.0 - exp(-pow(d * uHazeDensity, 1.25));
+  // Air near the lens is clear: a trench a stone's throw away keeps its shade.
+  float amount = 1.0 - exp(-pow(max(d - 12.0, 0.0) * uHazeDensity, 1.25));
   float towardSun = pow(max(dot(ray / max(d, 0.001), uSunDir), 0.0), 6.0);
   return mix(color, mix(uHaze, uHazeSun, towardSun), amount);
 }
