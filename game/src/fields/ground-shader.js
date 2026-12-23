@@ -55,6 +55,26 @@ varying vec3 vWorld;
 varying vec3 vNormalW;
 varying float vLift;
 
+// Mown turf close to the lens: three layers of short blades, each cell of the grid holding one at its own slant.
+// Returns how light the topmost blade is, from 0 (soil between the blades) to 1 (a tip in the sun).
+float turfAt(vec2 xz, float roll) {
+  float top = 0.12;
+  for (int i = 0; i < 3; i++) {
+    float layer = float(i);
+    float turn = (roll - 0.5) * 0.9 + layer * 0.55 - 0.5;
+    vec2 p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * xz * vec2(34.0, 9.0) + layer * 17.3;
+    p.y += hash21(vec2(floor(p.x), layer)) * 5.0;
+    vec2 id = floor(p);
+    vec2 f = fract(p);
+    float pick = hash21(id + layer * 31.0);
+    float middle = 0.5 + (pick - 0.5) * 0.4 + (f.y - 0.5) * (fract(pick * 7.0) - 0.5) * 0.7;
+    float wide = 0.4 * (1.0 - f.y * 0.75);
+    float blade = smoothstep(wide, wide * 0.5, abs(f.x - middle));
+    top = mix(top, (0.3 + 0.7 * f.y) * (0.6 + 0.4 * fract(pick * 13.0)), blade * step(0.12, pick));
+  }
+  return top;
+}
+
 vec3 pastureAt(vec2 xz, float away) {
   float broad = fbm(xz * 0.035);
   float fine = valueNoise(xz * 1.7) * 0.6 + valueNoise(xz * 5.3) * 0.4;
@@ -96,7 +116,9 @@ void main() {
 #ifdef IN_FIELD
   vec2 uv = fieldUV(xz);
   vec4 soft = textureLod(uCut, uv, 0.0);
-  vec4 cell = texelFetch(uCut, ivec2(uv * 1024.0), 0);
+  // The border between two swaths is ragged by a blade's length, never a ruled line.
+  vec2 ragged = (vec2(valueNoise(xz * 9.0), valueNoise(xz * 9.0 + 50.0)) - 0.5) * 0.42;
+  vec4 cell = texelFetch(uCut, ivec2(fieldUV(xz + ragged) * 1024.0), 0);
   float edge = textureLod(uLand, uv, 0.0).a;
   float h = soft.r;
   float grain = hash21(floor(xz * 38.0)) * 0.5 + valueNoise(xz * 11.0) * 0.5;
@@ -107,7 +129,9 @@ void main() {
     float strength = 0.55 + passes * 0.15;
     float light = 0.5 + (smoothstep(0.3, 0.62, stripe) - 0.5) * strength;
     vec3 lawn = mix(uLawnDark, uLawnLight, light);
-    lawn *= 0.86 + 0.3 * mix(0.5, grain, grainAmount) + 0.12 * (valueNoise(xz * 0.8) - 0.5);
+    lawn *= 0.86 + 0.3 * mix(0.5, grain, grainAmount * 0.5) + 0.2 * (valueNoise(xz * 0.8) - 0.5);
+    float closeUp = 1.0 - smoothstep(9.0, 26.0, away);
+    if (closeUp > 0.0) lawn *= mix(1.0, 0.42 + 1.12 * turfAt(xz, stripe), closeUp);
     int who = int(cell.g * 255.0 + 0.5);
     if (who > 0 && who < 9) {
       float l = dot(lawn, vec3(0.3, 0.6, 0.1));

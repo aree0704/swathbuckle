@@ -4,7 +4,7 @@
 export const CROPS = {
   meadow: {
     label: 'meadow hay', shape: 'grass', height: 1.42, road: 64, tall: 39, rolled: 70, bag: 1, cuts: 1, grip: 1, density: 1,
-    base: '#4d4f1c', mid: '#a87a2c', tip: '#dfa750', lawnDark: '#5a9a2c', lawnLight: '#a3d04e',
+    base: '#4d4f1c', mid: '#a87a2c', tip: '#dfa750', lawnDark: '#56912f', lawnLight: '#a9ca55',
     flowers: [['poppy', '#e02a16', 0.5], ['cornflower', '#3f57e0', 0.35], ['daisy', '#fff6e2', 0.3]],
   },
   wheat: {

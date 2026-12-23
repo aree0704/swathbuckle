@@ -85,7 +85,12 @@ void main() {
   float turn = seed * 43.7;
   mat2 spin = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
   vec3 local = position;
-  local.xz *= widen * mix(1.3, 1.0, tall) * uTuftWidth;
+  // A cut plant loses its long bent tips too: what is left is a short upright tuft, not a blade lying flat.
+  float spread = 1.0;
+#ifdef ON_COURSE
+  spread = mix(0.5, 1.0, smoothstep(0.0, 0.6, tall));
+#endif
+  local.xz *= widen * spread * uTuftWidth;
   local.xz = spin * local.xz;
   vec3 shape = local * vec3(1.0, yScale, 1.0) * size * alive * gone;
 
