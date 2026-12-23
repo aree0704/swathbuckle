@@ -56,7 +56,14 @@ export class ThingsView {
         look.ring.scale.setScalar((thing.kind === 'seedBomb' ? 5 : 1.7) * (1 + 0.12 * Math.sin(time * 14)));
       }
     }
-    if (thing.kind === 'mole') this.growHills(thing, look);
+    if (thing.kind === 'mole') {
+      this.growHills(thing, look);
+      // While it digs, soil flies from both paws in two high arcs.
+      if (look.body.visible) for (const s of [-1, 1]) {
+        const side = thing.heading + (s * Math.PI) / 2;
+        this.effects.spray(thing.x + Math.sin(side) * 0.45, thing.y + 0.5, thing.z + Math.cos(side) * 0.45, ThingsView.soil, 3, 3.4, { slim: 0.75, size: 0.1 + (look.hills.length % 3) * 0.035, floor: thing.y, carry: { vx: Math.sin(side) * 3, vz: Math.cos(side) * 3 } });
+      }
+    }
     if (thing.kind === 'sprinkler') this.water(thing, time, dt);
   }
 
@@ -85,3 +92,4 @@ export class ThingsView {
   }
 }
 ThingsView.drop = new THREE.Color('#bfe4ff');
+ThingsView.soil = ['#6d4628', '#8a5c36', '#4c3019'].map((c) => new THREE.Color(c));

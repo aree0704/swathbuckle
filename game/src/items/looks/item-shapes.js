@@ -1,6 +1,7 @@
 // What each item looks like out in the field: one clear silhouette and one colour apiece.
 import * as THREE from 'three';
 import { addBale, fieldBench } from '../../scenery/field-bench.js';
+import { moleShape } from './mole-shape.js';
 
 export const ITEM_SHAPES = {
   beehive() {
@@ -46,16 +47,7 @@ export const ITEM_SHAPES = {
     group.userData.update = (time) => group.rotation.set(time * 9, time * 3, 0);
     return group;
   },
-  mole() {
-    const b = fieldBench();
-    b.ball('soil', 0.62, [0, 0, 0], [1, 0.55, 1.15]);
-    b.ball('fur', 0.3, [0, 0.34, 0.2], [0.95, 1, 1.15]);
-    b.ball('nose', 0.09, [0, 0.36, 0.56]);
-    b.boxes('nose', [0.2, 0.06, 0.18], [0.3, 0.24, 0.4], [0.3, 0.3, 0], 0.028);
-    b.ball('yellow', 0.24, [0, 0.52, 0.12], [1, 0.62, 1.05]);
-    b.box('yellow', [0.34, 0.03, 0.16], [0, 0.5, 0.36], [0.15, 0, 0], 0.012);
-    return b.weld();
-  },
+  mole: moleShape,
   sprinkler() {
     const b = fieldBench();
     for (let k = 0; k < 3; k++) b.rod('blue', [0, 0.62, 0], [Math.cos(k * 2.09) * 0.5, 0, Math.sin(k * 2.09) * 0.5], 0.045);
