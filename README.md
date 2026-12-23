@@ -14,7 +14,7 @@ A kart racer on ride-on mowers, played in the browser. The grass is the track.
 - Drifting cuts a wider lane and charges a boost. A lane driven twice is rolled into stripes, and is a little faster still.
 - The seven rivals play by the same rule. Each one weighs following a lane against cutting a corner, and really cuts the field you race on.
 
-![Lap 2: your mower comes out of the road it cut on lap 1, bag bursting, in front of the seven who took the long way round](screenshots/1-cut-your-own-road.jpg)
+![Lap 2: your mower comes out of the road it cut on lap 1, bag bursting into the face of number 2, who followed you in; the other six took the long way round](screenshots/1-cut-your-own-road.jpg)
 
 ## Run it
 
@@ -68,7 +68,7 @@ The crop changes how the rule plays.
 | Fern Hollow | bracken | 62 / 33 | Two passes to open a lane, and no kind bends |
 | Frost Furlong | frost rye | 61 / 36 | A fresh lane is slick with frost |
 
-Beyond them are **988 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 995 numbers, 7 failed and are left out. `node tools/prove-numbers.mjs 1 250` repeats that proof.
+Beyond them are **988 numbered fields**. A number makes a course, its land, crop, gaps and landmark, always the same for the same number. The game only offers numbers that have been proven: eight mowers raced each one for three laps, all eight finished, and at least one hidden gap was opened and beat the long way round. Of the first 995 numbers, 7 failed and are left out. The twelve hand-made fields and these have 2,707 hidden gaps between them, one to three each: that is the number of shortcuts on the first picture, and `game/src/play/true-counts.js` counts it. `node tools/prove-numbers.mjs 1 250` repeats that proof.
 
 ## Eight mowers
 
