@@ -4,6 +4,7 @@ import { courseHeading, standBeside } from '../camera/show-camera.js';
 import { BigWord } from '../hud/big-word.js';
 import { ordinal } from '../hud/race-news.js';
 import { ITEMS } from '../items/item-list.js';
+import { FIELD_COUNT } from '../play/true-counts.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
 import { showDrawing } from '../screens/field-drawing.js';
@@ -67,8 +68,8 @@ export const SCENES = {
       standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 7.6, right: 1.7, up: 3.5, ahead: 18, aside: 6.2, high: 0.9, fov: 48 }));
     },
     duck: false,
-    dress({ hud, field }) {
-      hud.setHook(`${field.plan.name}: ${field.crop.label}`.toUpperCase(), 'NOT ONE LANE IS CUT.');
+    dress({ hud }) {
+      hud.setHook(`${FIELD_COUNT} FIELDS.`, 'NOT ONE LANE IS CUT.');
     },
   },
 
