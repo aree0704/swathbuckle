@@ -32,7 +32,7 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 6.2, right: 1.6, up: 3.05, ahead: 20, aside: 2.7, high: 0.85, fov: 52 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 6.7, right: 2.5, up: 3.05, ahead: 20, aside: 3.3, high: 0.5, fov: 52 }));
     },
     dress({ race, you, view, hud, field, camera, query }) {
       const { crop } = field;
