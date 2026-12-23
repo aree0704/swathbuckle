@@ -3,9 +3,10 @@ import { standAbove, viewFromAbove } from '../camera/above-camera.js';
 import { ChaseCamera } from '../camera/chase-camera.js';
 import { courseHeading, standBeside } from '../camera/show-camera.js';
 import { BigWord } from '../hud/big-word.js';
+import { showContents } from '../hud/contents-strip.js';
 import { ordinal } from '../hud/race-news.js';
 import { ITEMS } from '../items/item-list.js';
-import { FIELD_COUNT } from '../play/true-counts.js';
+import { FIELD_COUNT, countContents } from '../play/true-counts.js';
 import { DRAWING_FOCUS, DrawingView } from '../race/drawing-view.js';
 import { secondsBetween } from '../race/places.js';
 import { LaneTags } from '../scenery/lane-tags.js';
@@ -38,7 +39,7 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standFree(camera, race, tuned(query, { head: 216, back: 5, right: -0.4, up: 3.5, ahead: 20, aside: -5.4, high: -1.5, fov: 61 }));
+      standFree(camera, race, tuned(query, { head: 216, back: 5, right: -0.4, up: 3.5, ahead: 20, aside: -5.4, high: -2.6, fov: 61 }));
     },
     duck: false,
     rush: () => 0.05,
@@ -58,6 +59,7 @@ export const SCENES = {
       tags.face(camera);
       view.scene.add(tags.group);
       hud.setHook(...HOOK);
+      showContents(hud, countContents());
     },
   },
 

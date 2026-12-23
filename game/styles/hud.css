@@ -49,6 +49,9 @@
 .hud .message { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: calc(var(--u) * 3.6); opacity: 0; transform: translateY(0.4em); transition: 0.16s; -webkit-text-stroke: calc(var(--line) * 1.8) var(--ink); paint-order: stroke fill; }
 .hud .message.on { opacity: 1; transform: none; }
 .hud .footer { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 0.7); text-align: center; font: 700 calc(var(--u) * 1.75)/1 Barlow; color: #fff; letter-spacing: 0.02em; -webkit-text-stroke: calc(var(--line) * 1) var(--ink); paint-order: stroke fill; }
+.hud.with-contents .footer { bottom: 0; display: flex; justify-content: space-evenly; align-items: baseline; padding: calc(var(--u) * 0.55) calc(var(--u) * 0.6) calc(var(--u) * 0.6); background: var(--ink); border-top: calc(var(--u) * 0.3) solid var(--gold); font-size: calc(var(--u) * 2.35); text-transform: uppercase; white-space: nowrap; color: var(--cream); -webkit-text-stroke: 0; }
+.hud.with-contents .footer b { font: 400 calc(var(--u) * 2.6)/1 Slab; color: var(--gold); }
+.hud.with-contents .gauges { bottom: calc(var(--u) * 5.2); }
 .hud.at-the-line .big-word { top: 2%; font-size: calc(var(--u) * 9.4); animation: none; }
 .hud.at-the-line .message { top: 15.5%; font-size: calc(var(--u) * 3.1); transition: none; }
 .hud.sweeping .gauges, .hud.sweeping .place { opacity: 0; }
