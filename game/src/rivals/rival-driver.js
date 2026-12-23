@@ -5,9 +5,9 @@ import { chooseLine } from './choose-line.js';
 import { TEMPERAMENTS } from './temperaments.js';
 import { takesGap } from './weigh-gap.js';
 
-const PACE = { easy: 0.91, fair: 0.97, hard: 1.02 };
-const WAIT = { easy: 0.34, fair: 0.24, hard: 0.06 };
-const HURRY = { easy: 0, fair: 0.03, hard: 0.05 };
+const PACE = { easy: 0.9, fair: 0.935, hard: 1.02 };
+const WAIT = { easy: 0.36, fair: 0.3, hard: 0.06 };
+const HURRY = { easy: 0, fair: 0.015, hard: 0.05 };
 
 export function makeRivalDriver(mower, seed, level = 'fair') {
   const mind = { ...TEMPERAMENTS[mower.id], side: 0, aim: 0, think: 0, gap: null, gapSeen: -1, itemHold: 0, stuck: 0, back: 0, roll: makeRandom(seed * 131 + mower.number * 17) };

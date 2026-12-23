@@ -3,41 +3,64 @@ import { fieldById } from '../fields/all-fields.js';
 import { buildField } from '../fields/build-field.js';
 import { makeSeededField } from '../fields/seeded-field.js';
 import { ITEMS } from '../items/item-list.js';
+import { clamp } from '../maths/scalars.js';
 import { Race } from '../race/race.js';
 import { makeRivalDriver } from '../rivals/rival-driver.js';
 import { direct } from './directed-driver.js';
 
-const COVER_AT = -84;
 const metresTo = (race, laps, metres) => laps * race.field.path.count + metres - race.you.travel;
 
+/** Travel round the course, but counted along the hidden gap while you are inside it. */
+function alongTheCut(you, race) {
+  const [gap] = race.field.gaps;
+  const { corridor, path } = race.field;
+  if (!corridor.inGapOnly(you.x, you.z)) return you.travel;
+  let best = 0;
+  let least = Infinity;
+  for (let i = 0; i < gap.path.count; i++) {
+    const d = (gap.path.x[i] - you.x) ** 2 + (gap.path.z[i] - you.z) ** 2;
+    if (d < least) { least = d; best = i; }
+  }
+  return (you.lap - 1) * path.count + path.count * (gap.leave + (gap.join - gap.leave) * (best / (gap.path.count - 1)));
+}
+
 export const DIRECTIONS = {
+  // You cut a road through the standing hay on lap 1. On lap 2 it brings you out in front of the pack.
   cover: {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { duke: [7, 1.9], lady: [2, 6], unit: [-16, 2], quick: [-21, 0], damson: [-26, 1], reel: [-31, 2], puffin: [-37, 1] },
+    marks: { quick: [2.5, 3], reel: [-6, 3], duke: [-4.5, 6.2], puffin: [-12, 3.4], unit: [-19, 4.8], lady: [-26, 3], damson: [-33, 4] },
+    lanes: { quick: 4.4, reel: 3.2, duke: 4, unit: 5.4, lady: 4.6, puffin: 3, damson: 5 },
     cue(kart, race) {
-      const left = metresTo(race, 2, COVER_AT);
-      // On lap 1 most of the field takes one line down this straight: the lane you see is theirs.
-      const first = metresTo(race, 1, COVER_AT);
-      if (first < 190 && first > -110) return { side: { duke: 2.5, lady: 5.4, puffin: 0.3, damson: -0.9, reel: 3.2, unit: 0.6 }[kart.mower.id] ?? 1.5 };
-      if (left > 420) return kart === race.you ? { take: (input) => { input.item = input.item && left > 560; } } : null;
-      if (left > 185 && kart === race.you) return { side: -2.6, take: (input) => { input.item = false; } };
-      if (kart !== race.you) {
-        const [gap, side] = this.marks[kart.mower.id];
-        const outside = Math.abs(side) > 5;
-        return { lead: race.you, gap: outside && left < 45 ? gap + 12 : gap, side: outside && left > 32 ? 2 : side };
+      const { you } = race;
+      const lap = race.field.path.count;
+      const mine = alongTheCut(you, race);
+      if (kart === you) {
+        if (you.travel < 160) return { bold: 9 };
+        if (mine < lap - 300) return null;
+        const put = mine - lap;
+        // The bag is held back for the last stretch of the cut; then the slide out into the road.
+        return { bold: 9, take: (input) => {
+          input.boost = put > 70;
+          input.item = false;
+          you.pace = put < 0 && put > -200 ? 0.8 : 1;
+          if (put > 110) { race.sliding = (race.sliding ?? 0) + 1; input.steer = -0.7; input.hop = true; }
+        } };
       }
-      if (left > 15) return { side: 1.5, take: (input) => { input.boost = false; input.hop = false; input.item = false; } };
-      return { side: -7, take: (input) => { input.hop = true; input.steer = race.sideOf(kart) > -1.6 ? -0.95 : 1; input.boost = false; input.item = false; } };
+      if (kart.travel < 190) return { side: this.lanes[kart.mower.id] };
+      if (kart.travel < lap - 300) return null;
+      // They come past while you turn off, and are behind you when you come out.
+      const [gap, side] = this.marks[kart.mower.id];
+      // One of them sends a mole up the lane, under the wheels of the mower in front.
+      const digs = kart.mower.id === 'reel' && race.sliding > this.moleAt;
+      if (digs && !race.moleGiven) { race.moleGiven = true; kart.item = 'mole'; kart.itemWait = 0; }
+      return { lead: { travel: mine, boosting: false }, gap: gap + (1 - clamp((mine - lap - 10) / 115, 0, 1)) * 48, side, take: (input) => { input.item = digs; } };
     },
-    until: (race) => metresTo(race, 2, COVER_AT) < 34,
-    // The picture waits until the slide has been throwing fresh clippings for most of a second.
-    stop(race) {
-      if (race.you.freshRate > 7 && race.you.drift.side && race.sideOf(race.you) < -3) race.throwing = (race.throwing ?? 0) + 1;
-      return race.throwing > 26 || (race.throwing > 3 && race.sideOf(race.you) < -6.1);
-    },
-    limit: 240,
+    moleAt: 18,
+    until: (race) => race.you.travel > race.field.path.count + 5 && alongTheCut(race.you, race) > race.field.path.count + 90,
+    stop: (race) => race.sliding > 20 && race.you.freshRate > 20,
+    limit: 500,
   },
 
   // Three lamps lit, engines running, not one blade cut.

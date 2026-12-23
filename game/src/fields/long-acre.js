@@ -1,14 +1,14 @@
-// Long Acre: the first field. A long straight, then two passes across a hillside that faces you.
+// Long Acre: the first field. Off the foot of a hillside, round the dewpond, home, and twice across the hill.
 export default {
   id: 'long-acre',
   name: 'Long Acre',
   crop: 'meadow',
-  about: 'Hay meadow under a windmill. The far half climbs the hill, so you can read every lane from the start.',
+  about: 'Hay meadow under a windmill. Down off the hill, round the dewpond, and back across a hillside that shows every lane.',
   seed: 11,
   halfWidth: 12,
   points: [
-    [-34, 30], [-34, -5], [-20, -38], [20, -56], [66, -52], [108, -62], [132, -88], [112, -116], [66, -112], [22, -98], [-24, -112],
-    [-70, -126], [-116, -116], [-134, -80], [-118, -44], [-96, -10], [-118, 30], [-124, 76], [-98, 118], [-58, 124], [-36, 96], [-34, 62],
+    [-98, -14], [-93, 3], [-101, 19], [-115, 36], [-113, 54], [-100, 70], [-81, 86], [-58, 98], [-33, 96], [-17, 76], [-18, 50], [-24, 28], [-27, -4],
+    [-16, -34], [20, -55], [66, -52], [108, -62], [132, -88], [112, -116], [66, -112], [22, -98], [-24, -112], [-70, -126], [-116, -116], [-134, -82], [-118, -48],
   ],
   land: [
     { kind: 'hillside', foot: [0, -14], toward: [0, -1], length: 150, height: 54, wave: 8 },
@@ -16,20 +16,20 @@ export default {
     { kind: 'mound', at: [66, 34], radius: 60, height: 5 },
     { kind: 'mound', at: [-150, 20], radius: 60, height: 7 },
   ],
-  ramps: [{ at: 0.79, run: 9, height: 1.5, width: 9, side: 3 }],
+  ramps: [{ at: 0.27, run: 9, height: 1.5, width: 9, side: 3 }],
   gaps: [
-    { name: "Badger's Gap", leave: 0.165, join: 0.292, via: [] },
-    { name: 'Top Gate', leave: 0.51, join: 0.64, via: [] },
-    { name: 'Dewpond Cut', leave: 0.75, join: 0.88, via: [] },
+    { name: 'Dewpond Cut', leave: 0.012, join: 0.152, via: [], halfWidth: 4.6 },
+    { name: "Badger's Gap", leave: 0.462, join: 0.579, via: [] },
+    { name: 'Top Gate', leave: 0.815, join: 0.948, via: [] },
   ],
-  crates: [0.12, 0.31, 0.5, 0.69, 0.936],
+  crates: [0.075, 0.22, 0.42, 0.62, 0.86],
   edge: 'wall',
-  landmark: { kind: 'windmill', at: [58, 26], turn: 0.5 },
+  landmark: { kind: 'windmill', at: [40, 20], turn: 0.5 },
   carpets: [
-    { colour: '#e0301a', kind: 'poppy', at: [22, 12], radius: 34 },
-    { colour: '#8d6be0', kind: 'lavender', at: [-78, 62], radius: 26 },
+    { colour: '#e0301a', kind: 'poppy', at: [10, 40], radius: 30 },
+    { colour: '#8d6be0', kind: 'lavender', at: [-62, 42], radius: 22 },
     { colour: '#e0301a', kind: 'poppy', at: [60, -84], radius: 24 },
-    { colour: '#f4d23a', kind: 'buttercup', at: [-60, -70], radius: 34 },
+    { colour: '#f4d23a', kind: 'buttercup', at: [-66, -70], radius: 34 },
   ],
   sun: { turn: 38, height: 29 },
 };

@@ -24,12 +24,17 @@ export class LeafCloud {
     quad.setAttribute('spot', this.spot);
     quad.setAttribute('look', this.look);
     quad.setAttribute('shape', this.shape);
+    this.move = new THREE.InstancedBufferAttribute(this.v, 3).setUsage(THREE.DynamicDrawUsage);
+    quad.setAttribute('move', this.move);
+    /** How fast the mower in the picture travels: whatever flies along with it is seen sharp, the rest is drawn out. */
+    this.carry = new THREE.Vector3();
     this.mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { uSunDir: { value: sunDirection }, uSun: { value: sunColour }, uSky: { value: skyColour } },
+      uniforms: { uSunDir: { value: sunDirection }, uSun: { value: sunColour }, uSky: { value: skyColour }, uCarry: { value: this.carry } },
       vertexShader: /* glsl */ `
-        attribute vec4 spot; attribute vec4 look; attribute vec4 shape;
-        varying vec3 vColor; varying vec3 vNormalW;
+        attribute vec4 spot; attribute vec4 look; attribute vec4 shape; attribute vec3 move;
+        uniform vec3 uCarry;
+        varying vec3 vColor; varying vec3 vNormalW; varying float vAlong;
         mat3 turn(vec3 a) {
           vec3 c = cos(a); vec3 s = sin(a);
           return mat3(c.y*c.z, c.y*s.z, -s.y, s.x*s.y*c.z - c.x*s.z, s.x*s.y*s.z + c.x*c.z, s.x*c.y, c.x*s.y*c.z + s.x*s.z, c.x*s.y*s.z - s.x*c.z, c.x*c.y);
@@ -44,16 +49,28 @@ export class LeafCloud {
           vec3 local = (position - vec3(0.0, 0.5, 0.0)) * vec3(look.w * size, size, size * (1.0 + 1.2 * blade));
           local.x *= mix(1.0, mix(1.15, 0.12, end), blade);
           vNormalW = m * vec3(0.0, 0.15, 1.0);
+          // Blades fly point first, and a fast one leaves a streak as long as its way in a short exposure.
+          vec3 rush = move - uCarry;
+          float fast = length(rush);
+          vec3 tip = normalize(m[1] * 1.6 + rush * 0.17 * blade);
+          float streak = 1.0 + blade * min(fast * 0.06, 1.2);
+          local.x *= 1.0 / sqrt(streak);
+          // Turned half towards the eye, so that a cloud of blades is never a cloud of thin edges.
+          vec3 across = normalize(cross(tip, m[2]) + cross(tip, normalize(cameraPosition - spot.xyz)) * 1.4 * blade);
+          mat3 flying = mat3(across, tip, cross(across, tip));
+          vec3 out3 = flying * (local * vec3(1.0, streak, 1.0));
+          vAlong = position.y;
           vColor = look.rgb * (1.0 + shape.w);
-          gl_Position = projectionMatrix * viewMatrix * vec4(spot.xyz + m * local, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(spot.xyz + out3, 1.0);
           if (spot.w <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vColor; varying vec3 vNormalW;
+        varying vec3 vColor; varying vec3 vNormalW; varying float vAlong;
         uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uSky;
         void main() {
           float f = abs(dot(normalize(vNormalW), uSunDir));
-          gl_FragColor = vec4(vColor * (uSky + uSun * (0.35 + 0.65 * f)), 1.0);
+          // A cut blade is pale at the stem end and lets the sun through.
+          gl_FragColor = vec4(vColor * mix(1.12, 0.88, vAlong) * (uSky + uSun * (0.42 + 0.58 * f)), 1.0);
         }`,
     }));
     this.mesh.frustumCulled = false;
@@ -103,6 +120,6 @@ export class LeafCloud {
       spot.array[q + 2] = p[o + 2];
       if (life[i] < 0.25) spot.array[q + 3] *= Math.exp(-7 * dt);
     }
-    spot.needsUpdate = this.look.needsUpdate = shape.needsUpdate = true;
+    spot.needsUpdate = this.look.needsUpdate = shape.needsUpdate = this.move.needsUpdate = true;
   }
 }

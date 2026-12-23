@@ -16,7 +16,7 @@
 .hud .hook .first { font-size: calc(var(--u) * 4.7); color: var(--gold); }
 .hud .hook .second { font-size: calc(var(--u) * 5.15); color: #fff; }
 
-.hud .gauges { position: absolute; right: var(--edge); bottom: calc(var(--u) * 1.4); display: flex; align-items: flex-end; gap: calc(var(--u) * 1); }
+.hud .gauges { position: absolute; left: var(--edge); bottom: calc(var(--u) * 1.4); display: flex; align-items: flex-end; gap: calc(var(--u) * 1); }
 .bag { position: relative; width: calc(var(--u) * 11); }
 .bag svg { display: block; width: 100%; overflow: visible; }
 .bag-back { fill: rgba(24, 34, 14, 0.72); }
@@ -49,7 +49,6 @@
 .hud .message.on { opacity: 1; transform: none; }
 .hud .footer { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 0.7); text-align: center; font: 700 calc(var(--u) * 1.75)/1 Barlow; color: #fff; letter-spacing: 0.02em; -webkit-text-stroke: calc(var(--line) * 1) var(--ink); paint-order: stroke fill; }
 .hud.at-the-line .big-word { top: 2%; font-size: calc(var(--u) * 9.4); animation: none; }
-.hud.at-the-line .gauges { right: auto; left: var(--edge); }
 .hud.at-the-line .message { top: 15.5%; font-size: calc(var(--u) * 3.1); transition: none; }
 .hud.sweeping .gauges, .hud.sweeping .place { opacity: 0; }
 .big-word { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: calc(var(--u) * 13); line-height: 1; opacity: 0; -webkit-text-stroke: calc(var(--line) * 3.6) var(--ink); paint-order: stroke fill; filter: drop-shadow(0 calc(var(--u) * 0.6) 0 rgba(20, 30, 10, 0.5)); }

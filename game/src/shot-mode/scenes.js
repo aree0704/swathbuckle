@@ -16,6 +16,11 @@ const HOOK = ['TALL GRASS IS SLOW.', 'CUT YOUR OWN ROAD.'];
 /** Camera numbers can be tried from the address bar while a picture is being composed. */
 const tuned = (query, numbers) => Object.fromEntries(Object.entries(numbers).map(([name, value]) => [name, query.has(name) ? Number(query.get(name)) : value]));
 
+/** A camera that looks along a compass heading, wherever the mower points: `back` is towards the lens, `right` is right in the picture. */
+function standFree(camera, race, numbers) {
+  standBeside(camera, race.you, race.field.land, (numbers.head * Math.PI) / 180, numbers);
+}
+
 /** The camera you race with. */
 function driveBehind(camera, race) {
   const settled = race.chaseRig !== undefined;
@@ -32,18 +37,19 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: 6.7, right: 2.5, up: 3.05, ahead: 20, aside: 3.3, high: 0.5, fov: 52 }));
+      standFree(camera, race, tuned(query, { head: 210, back: 4.5, right: 0.2, up: 2.9, ahead: 20, aside: -5.8, high: 0.6, fov: 60 }));
     },
-    dress({ race, you, view, hud, field, camera, query }) {
-      const { crop } = field;
+    duck: false,
+    rush: () => 0.12,
+    dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
-      const plant = (metres, side, more) => {
-        const at = race.pointAhead(you.x, you.z, metres, side);
-        tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), ...more });
-      };
-      const { tagAt, tagSide, tagHigh, tint } = tuned(query, { tagAt: 14.5, tagSide: 0.9, tagHigh: 1.7, tint: 0.62 });
-      plant(tagAt, tagSide, { title: 'CUT ON LAP 1', line: `ROAD · ${crop.road} KM/H`, colour: '#3f8f1e', high: tagHigh, scale: 1.5 });
-      plant(10.5, 7.3, { title: 'UNCUT', line: `${crop.tall} KM/H · FILLS THE BAG`, colour: '#d98a0b', high: 1.95, scale: 1.5 });
+      const [cut] = field.gaps;
+      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 16, tagOff: -5.4, tagHigh: 1.9, tint: 0.5 });
+      // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
+      const i = cut.path.count - 1 - Math.round(tagAt);
+      const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
+      const opened = race.gapBook[0];
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: 1.5 });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);

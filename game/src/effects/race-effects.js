@@ -9,7 +9,8 @@ import { PuffCloud } from './puff-cloud.js';
 const color = (hex) => new THREE.Color(hex);
 const DUST = color('#d9c48a');
 const POLLEN = color('#c9d873');
-const STEAM = color('#f4f4f2');
+const CHAFF = color('#e6e29a');
+const STEAM =color('#f4f4f2');
 const SMOKE = color('#8d8b88');
 const SPRAY = color('#d8efff');
 const STRAW = ['#f0c864', '#d9a441', '#fbe2a0'].map(color);
@@ -22,7 +23,7 @@ export class RaceEffects {
     this.random = makeRandom(4242);
     const sun = view.shared.uSunColor.value.clone().multiplyScalar(0.62);
     const sky = view.shared.uSkyLight.value.clone().multiplyScalar(0.8);
-    this.leaves = new LeafCloud(5200, view.day.direction, sun, sky);
+    this.leaves = new LeafCloud(8000, view.day.direction, sun, sky);
     this.puffs = new PuffCloud(900);
     this.jet = new ClippingsJet(this.leaves, crop, this.random);
     this.air = new AirLife(this.random);
@@ -44,6 +45,14 @@ export class RaceEffects {
       const [wx, , wz] = model.kit.backWheels[random() < 0.5 ? 0 : 1];
       const p = model.root.localToWorld(new THREE.Vector3(wx, 0.12, wz - 0.2));
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.3 + (random() - 0.5), vy: 0.5 + random() * 0.6, vz: kart.vz * 0.3 + (random() - 0.5), size: 0.16 + random() * 0.16, grow: 0.9, colour: DUST, alpha: 0.13 + (kart.drift.side ? 0.09 : 0), life: 0.6 + random() * 0.5 });
+    }
+    if (yours) this.leaves.carry.set(kart.vx, 0, kart.vz);
+    // The bag bursts: a rolling cloud of chaff with the sun in it, under the flying blades.
+    if (kart.bursting) for (let n = 95 * dt * thin + random(); n >= 1; n--) {
+      const [bx, by, bz] = model.kit.bag.at;
+      const p = model.root.localToWorld(new THREE.Vector3(bx + (random() - 0.5) * 0.6, by - 0.05, bz - 0.5));
+      const back = 0.42 + random() * 0.2;
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 3, vy: 1.2 + random() * 3.2, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.6 ? CHAFF : POLLEN, alpha: 0.26, life: 0.5 + random() * 0.6 });
     }
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {

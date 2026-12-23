@@ -66,12 +66,17 @@ export class ClippingsJet {
   burst(kart, model, dt, thin) {
     const { random } = this;
     const [bx, by, bz] = model.kit.bag.at;
-    const count = Math.round(520 * dt * thin + random());
+    const count = Math.round(3600 * dt * thin + random());
     for (let i = 0; i < count; i++) {
-      at.set(bx + (random() - 0.5) * 0.7, by - 0.1 - random() * 0.35, bz - 0.35);
+      at.set(bx + (random() - 0.5) * 0.8, by - random() * 0.3, bz - 0.3);
       model.root.localToWorld(at);
-      way.set((random() - 0.5) * 0.5, 0.1 + random() * 0.34, -1).transformDirection(model.root.matrixWorld).multiplyScalar(9 + random() * 8);
-      this.leaves.throw({ x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.72, vy: way.y + 0.7, vz: way.z + kart.vz * 0.72, size: 0.1 + random() * 0.18, slim: 0.16 + random() * 0.12, colour: this.fresh[Math.floor(random() * 3)], life: 0.5 + random() * 0.5, drag: 1.9, floor: kart.y + 0.04 });
+      // A hard core low behind the bag, and a crest that is flung up and opens like a cock's tail.
+      const crest = random() ** 1.6;
+      way.set((random() - 0.5) * (0.35 + crest * 1.2), 0.2 + crest * 1.1 + random() * 0.1, -1).transformDirection(model.root.matrixWorld).multiplyScalar(5 + random() * 7 - crest);
+      this.leaves.throw({
+        x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
+        size: 0.16 + random() ** 2 * 0.26, slim: 0.2 + random() * 0.16, colour: this.fresh[random() < 0.16 ? 4 : Math.floor(random() * 4)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
+      });
     }
   }
 }
