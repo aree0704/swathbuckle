@@ -26,7 +26,7 @@ export class RaceEffects {
     const sun = view.shared.uSunColor.value.clone().multiplyScalar(0.62);
     const sky = view.shared.uSkyLight.value.clone().multiplyScalar(0.8);
     this.leaves = new LeafCloud(14000, view.day.direction, sun, sky);
-    this.puffs = new PuffCloud(900);
+    this.puffs = new PuffCloud(900, view.day.direction);
     this.jet = new ClippingsJet(this.leaves, crop, this.random);
     this.air = new AirLife(this.random);
     view.scene.add(this.leaves.mesh, this.puffs.mesh, this.air.group);
@@ -57,7 +57,7 @@ export class RaceEffects {
       const back = 0.42 + random() * 0.2;
       this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 2, vy: 1.4 + random() * 5.6, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.055, life: 0.4 + random() * 0.55 });
       // Chopped so fine and packed so close that you cannot see through it: the root of the jet, gone in a moment.
-      for (let k = 0; k < 2; k++) this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.55 + (random() - 0.5) * 3.4, vy: 1.5 + random() * 6.5, vz: kart.vz * 0.55 + (random() - 0.5) * 3.4, size: 0.2 + random() * 0.2, grow: 1.5, colour: random() < 0.5 ? PULP : JUICE, alpha: 0.34, life: 0.22 + random() * 0.32 });
+      for (let k = 0; k < 2; k++) this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * 0.5 + (random() - 0.5) * 4.4, vy: 1.5 + random() * 7.5, vz: kart.vz * 0.5 + (random() - 0.5) * 4.4, size: 0.24 + random() * 0.26, grow: 1.9, colour: random() < 0.5 ? PULP : JUICE, alpha: 0.5, solid: 1, life: 0.3 + random() * 0.45 });
     }
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {

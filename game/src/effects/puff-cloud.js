@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export class PuffCloud {
-  constructor(limit = 900) {
+  constructor(limit = 900, sunDirection = new THREE.Vector3(0, 1, 0)) {
     this.limit = limit;
     this.next = 0;
     this.p = new Float32Array(limit * 3);
@@ -18,12 +18,19 @@ export class PuffCloud {
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(limit * 4), 4).setUsage(THREE.DynamicDrawUsage);
     quad.setAttribute('spot', this.spot);
     quad.setAttribute('look', this.look);
+    /** 1 for a puff so thick that the sun lights one side of it, like a billow of smoke. */
+    this.solid = new THREE.InstancedBufferAttribute(new Float32Array(limit), 1).setUsage(THREE.DynamicDrawUsage);
+    quad.setAttribute('solid', this.solid);
     this.mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      uniforms: { uSunDir: { value: sunDirection } },
       vertexShader: /* glsl */ `
-        attribute vec4 spot; attribute vec4 look; varying vec2 vAt; varying vec4 vLook; varying float vSeed;
+        attribute vec4 spot; attribute vec4 look; attribute float solid;
+        uniform vec3 uSunDir;
+        varying vec2 vAt; varying vec4 vLook; varying float vSeed; varying float vSolid; varying vec3 vSunEye;
         void main() {
+          vSolid = solid; vSunEye = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
           vAt = position.xy; vLook = look; vSeed = fract(spot.x * 3.1 + spot.z * 1.7);
           vec4 eye = viewMatrix * vec4(spot.xyz, 1.0);
           eye.xy += position.xy * spot.w;
@@ -31,12 +38,14 @@ export class PuffCloud {
           if (look.a <= 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vAt; varying vec4 vLook; varying float vSeed;
+        varying vec2 vAt; varying vec4 vLook; varying float vSeed; varying float vSolid; varying vec3 vSunEye;
         void main() {
           float r = length(vAt);
+          vec3 billow = vec3(vAt, sqrt(max(0.0, 1.0 - r * r)));
+          float lit = mix(0.86 + 0.24 * vAt.y, 0.58 + 1.1 * max(0.0, dot(billow, vSunEye)), vSolid);
           float lump = 0.12 * sin(vAt.x * 5.0 + vSeed * 20.0) * sin(vAt.y * 6.0 + vSeed * 11.0);
-          float a = smoothstep(1.0, 0.1, r + lump) * vLook.a;
-          gl_FragColor = vec4(vLook.rgb * (0.86 + 0.24 * vAt.y), a);
+          float a = smoothstep(1.0, mix(0.1, 0.55, vSolid), r + lump) * vLook.a;
+          gl_FragColor = vec4(vLook.rgb * lit, a);
         }`,
     }));
     this.mesh.frustumCulled = false;
@@ -54,6 +63,8 @@ export class PuffCloud {
     this.strength[i] = o.alpha ?? 0.3;
     this.spot.array.set([o.x, o.y, o.z, o.size], i * 4);
     this.look.array.set([o.colour.r, o.colour.g, o.colour.b, 0.001], i * 4);
+    this.solid.array[i] = o.solid ?? 0;
+    this.solid.needsUpdate = true;
   }
 
   step(dt) {
