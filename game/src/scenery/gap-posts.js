@@ -29,7 +29,7 @@ function paint(post, openedBy) {
   post.shownFor = openedBy;
   tags.dispose(); // the old board and its paint
   tags.stand({
-    ...spot, title: gap.name.toUpperCase(), line: openedBy ? `OPEN · −${gap.saves} M` : `UNCUT · −${gap.saves} M`,
+    ...spot, title: gap.name.toUpperCase(), line: `${openedBy ? 'OPEN' : 'UNCUT'}: SAVES ${gap.saves} M`,
     colour: openedBy?.mower.colour ?? CLOSED, high: 1.5, scale: 1.8,
   });
   tags.tags[0].rotation.y = spot.turn;

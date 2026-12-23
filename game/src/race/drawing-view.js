@@ -44,7 +44,7 @@ function gapBoards(race, you, from, part) {
     const middle = Math.floor(gap.path.count / 2);
     const x = gap.path.x[middle];
     const z = gap.path.z[middle];
-    const who = openedBy === you ? 'YOU OPENED IT' : openedBy ? openedBy.mower.name.toUpperCase() : 'STILL CLOSED';
+    const who = openedBy === you ? 'CUT BY YOU' : openedBy ? openedBy.mower.name.toUpperCase() : 'STILL UNCUT';
     const scale = Math.hypot(eye.position.x - x, eye.position.y, eye.position.z - z) * part;
     tags.stand({ x, z, y: race.field.land.heightAt(x, z), title: gap.name.toUpperCase(), line: `−${gap.saves} M · ${who}`, colour: openedBy?.mower.colour ?? '#5b6650', high: 0.9, scale });
   }
