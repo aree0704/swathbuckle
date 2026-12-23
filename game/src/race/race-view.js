@@ -93,7 +93,7 @@ export class RaceView {
     model.deckRest ??= group.scale.x;
     group.scale.x = model.deckRest * model.deckWide;
     this.view.shared.uMowers.value[i].set(kart.x + Math.sin(kart.heading) * 0.5, kart.z + Math.cos(kart.heading) * 0.5, kart.mower.handling.deck / 2, kart.grounded ? 1 : 0.3);
-    this.effects.follow(kart, model, camera.position, dt);
+    this.effects.follow(kart, model, camera.position, dt, kart === lead);
   }
 
   hear(events) {

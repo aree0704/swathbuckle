@@ -32,10 +32,11 @@ export class RaceEffects {
   }
 
   /** Per frame, for every mower near enough to matter. */
-  follow(kart, model, eye, dt) {
+  follow(kart, model, eye, dt, yours) {
     const away = Math.hypot(kart.x - eye.x, kart.z - eye.z);
     if (away > 130) return;
-    const thin = away < 35 ? 1 : 0.4;
+    // Rivals throw less, so that their colour and number are never lost in their own clippings.
+    const thin = yours ? 1 : away < 35 ? 0.45 : 0.25;
     this.jet.emit(kart, model, dt, thin);
     const { random } = this;
     const moving = Math.min(1, Math.abs(kart.speed) / 14);

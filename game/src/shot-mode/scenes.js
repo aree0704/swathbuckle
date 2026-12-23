@@ -75,7 +75,7 @@ export const SCENES = {
 
   finish: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -2.6, right: -5.1, up: 1.3, ahead: -2.9, aside: 0.6, high: 1.6, fov: 55 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -2.6, right: -5.1, up: 1.3, ahead: -2.9, aside: -0.1, high: 1.6, fov: 55 }));
     },
     duck: false,
     dress({ race, you, hud }) {
