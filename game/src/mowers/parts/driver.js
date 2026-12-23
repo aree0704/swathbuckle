@@ -83,8 +83,9 @@ const bendWay = new THREE.Vector3();
 /**
  * Bends both arms so the gloves sit on the steering wheel, turned by `steer`, or wave overhead when `cheer` is 1.
  * `fling` (-1..1) lets go with one hand only: a mower that has been hit throws that arm out sideways.
+ * `shield` (-1..1) holds one hand up before the brow, against what the mower in front throws.
  */
-export function reachFor(figure, steer, cheer = 0, fling = 0) {
+export function reachFor(figure, steer, cheer = 0, fling = 0, shield = 0) {
   for (const arm of figure.arms) {
     shoulder.set(arm.side * 0.2, 0.38, 0);
     const grip = figure.hands;
@@ -92,6 +93,7 @@ export function reachFor(figure, steer, cheer = 0, fling = 0) {
     hand.set(grip.x + Math.cos(a) * grip.radius, grip.y - 0.1 + Math.sin(a) * grip.radius * grip.tilt, grip.z + Math.sin(a) * grip.radius * Math.sqrt(1 - grip.tilt * grip.tilt));
     if (cheer > 0) hand.lerp(along.set(arm.side * 0.52, 0.78, 0.1), cheer);
     if (fling * arm.side > 0) hand.lerp(along.set(arm.side * 0.6, 0.6, -0.05), Math.abs(fling));
+    if (shield * arm.side > 0) hand.lerp(along.set(arm.side * 0.27, 0.79, 0.2), Math.abs(shield));
     along.copy(hand).sub(shoulder);
     const reach = Math.min(0.47, Math.max(0.12, along.length()));
     along.normalize();

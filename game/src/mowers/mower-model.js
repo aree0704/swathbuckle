@@ -53,6 +53,7 @@ export class MowerModel {
     this.shock = 0;
     this.rush = 0;
     this.gaze = 0;
+    this.shield = 0;
   }
 
   /** The racing number on both flanks, where the hood has room for it. */
@@ -86,7 +87,8 @@ export class MowerModel {
 
   /**
    * state: {steer, speed, side (drift slip, -1..1), fill, time, rough, cheer, look (radians the head is turned),
-   * shock (0..1, just hit or in the air), rush (0..1, on the bag boost)}.
+   * shock (0..1, just hit or in the air), rush (0..1, on the bag boost),
+   * shield (-1..1, a hand up before the face: the right one below 0, the left one above)}.
    */
   pose(state, dt) {
     const { kit } = this;
@@ -122,7 +124,8 @@ export class MowerModel {
     driver.head.rotation.x = -this.rush * 0.16 + this.shock * 0.14;
     driver.head.rotation.z = this.lean * 1.2;
     driver.setMood(state.cheer > 0.3 ? 'cheer' : this.shock > 0.35 ? 'shout' : this.rush > 0.4 || Math.abs(state.side) > 0.4 ? 'grit' : 'drive');
-    reachFor(driver, -turn * 0.75, state.cheer ?? 0, this.shock * (this.mower.number % 2 ? 1 : -1));
+    this.shield = ease(this.shield, state.shield ?? 0, 10, dt);
+    reachFor(driver, -turn * 0.75, state.cheer ?? 0, this.shock * (this.mower.number % 2 ? 1 : -1) * (1 - Math.abs(this.shield)), this.shield);
     kit.deck?.belt?.userData.run(dt * (state.idle ? 0.5 : 2.4));
     this.pennant.userData.flutter(state.time, state.speed);
   }

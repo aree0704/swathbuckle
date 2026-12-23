@@ -98,11 +98,12 @@ export class RaceView {
     }
     model.patches.visible = kart.grounded && casts && !(kart.spin > 0);
     const passed = lead && kart !== lead ? justPassed(kart, lead) : 0;
+    const shower = this.showered(kart);
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 7, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,
       rough: Math.min(1, Math.abs(kart.speed) / 12) * (0.35 + kart.tall * 0.65), push: kart.push, cheer: kart.place === 1 || kart.finished ? cheer : 0, idle: this.race.phase === 'ready',
-      look: passed || this.glance(kart), shock: kart.spin > 0 || model.startled > this.time || !kart.grounded ? 1 : passed ? 0.62 : 0, rush: kart.boosting ? 1 : 0,
+      look: shower ? shower * 0.25 : passed || this.glance(kart), shock: kart.spin > 0 || model.startled > this.time || !kart.grounded ? 1 : passed || shower ? 0.62 : 0, rush: kart.boosting ? 1 : 0, shield: kart.spin > 0 ? 0 : shower,
     }, dt);
     const wide = kart.wide > 0 ? 1.75 : 1;
     const { group } = model.kit.deck;
@@ -113,6 +114,20 @@ export class RaceView {
     const [wheel] = model.kit.backWheels;
     if (away < 70) this.tyreMarks.roll(kart, visual, { half: Math.abs(wheel[0]), back: -wheel[2], wide: 0.3 }, this.time);
     this.effects.follow(kart, model, camera.position, dt, kart === lead);
+  }
+
+  /** Close behind a bag that bursts you get it in the face: 1 when it comes from your left, -1 from your right, else 0. */
+  showered(kart) {
+    for (const other of this.race.karts) {
+      if (other === kart || !other.bursting) continue;
+      const dx = other.x - kart.x;
+      const dz = other.z - kart.z;
+      if (dx * dx + dz * dz > 81) continue;
+      const ahead = dx * Math.sin(kart.heading) + dz * Math.cos(kart.heading);
+      const left = dx * Math.cos(kart.heading) - dz * Math.sin(kart.heading);
+      if (ahead > 1.5 && Math.abs(left) < 0.5 + ahead * 0.55) return left > 0 ? 1 : -1;
+    }
+    return 0;
   }
 
   /** Nobody passes without a look: the angle to a mower close beside, or 0 when the road is all yours. */

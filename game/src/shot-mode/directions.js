@@ -10,6 +10,33 @@ import { direct } from './directed-driver.js';
 
 const metresTo = (race, laps, metres) => laps * race.field.path.count + metres - race.you.travel;
 
+/** Metres to the right of the middle of a lane. */
+function offTheMiddle(line, kart) {
+  let least = Infinity;
+  let off = 0;
+  for (let i = 0; i < line.count; i++) {
+    const dx = kart.x - line.x[i];
+    const dz = kart.z - line.z[i];
+    if (dx * dx + dz * dz >= least) continue;
+    least = dx * dx + dz * dz;
+    off = dz * line.dx[i] - dx * line.dz[i];
+  }
+  return off;
+}
+
+/** Follows you through the hidden gap you opened: up to its mouth on the course, then down the lane, `back` metres behind. */
+function throughTheCut(kart, race, mine, { back, aside }) {
+  const { path, gaps: [gap] } = race.field;
+  const his = alongTheCut(kart, race);
+  if (his < path.count * (1 + gap.leave) - 24) return { lead: { travel: mine, boosting: false }, gap: -back, side: -2 };
+  return { bold: 9, take: (input) => {
+    input.boost = input.item = input.hop = false;
+    // Off the middle of the lane, to the side the bag throws to.
+    if (race.field.corridor.inGapOnly(kart.x, kart.z)) input.steer = clamp(input.steer + (aside - offTheMiddle(gap.path, kart)) * 0.35, -1, 1);
+    kart.pace = clamp(1 + (mine - back - his) * 0.07 + (race.you.boosting ? 0.42 : 0), 0.5, 1.9);
+  } };
+}
+
 /** Travel round the course, but counted along the hidden gap while you are inside it. */
 function alongTheCut(you, race) {
   const [gap] = race.field.gaps;
@@ -30,7 +57,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [1, 2.3], duke: [-1.5, 6.3], reel: [-9.5, 2.4], puffin: [-15.5, 6], unit: [-21.5, 4.3], lady: [-28, 5.6], damson: [-36, 4.4] },
+    marks: { quick: [1, 2.3], puffin: [-1.5, 6.3], reel: [-9.5, 2.4], unit: [-21.5, 4.3], lady: [-28, 5.6], damson: [-36, 4.4] },
     lanes: { quick: 4.4, reel: 3.2, duke: 4, unit: 5.4, lady: 4.6, puffin: 3, damson: 5 },
     cue(kart, race) {
       const { you } = race;
@@ -51,6 +78,8 @@ export const DIRECTIONS = {
       }
       if (kart.travel < 190) return { side: this.lanes[kart.mower.id] };
       if (kart.travel < lap - 300) return null;
+      // One is on your tail: the road you cut is open to everybody, and it gets your bag in the face.
+      if (kart.mower.id === this.tail.who) return throughTheCut(kart, race, mine, this.tail);
       // They come past while you turn off, and are behind you when you come out.
       const [gap, side] = this.marks[kart.mower.id];
       // One of them sends a mole up the lane, under the wheels of the mower in front.
@@ -58,6 +87,7 @@ export const DIRECTIONS = {
       if (digs && !race.moleGiven) { race.moleGiven = true; kart.item = 'mole'; kart.itemWait = 0; }
       return { lead: { travel: mine, boosting: false }, gap: gap + (1 - clamp((mine - lap - 10) / 115, 0, 1)) * 48, side, take: (input) => { input.item = digs; } };
     },
+    tail: { who: 'duke', back: 1.6, aside: -1.7 },
     moleAt: 24,
     until: (race) => race.you.travel > race.field.path.count + 5 && alongTheCut(race.you, race) > race.field.path.count + 90,
     stop: (race) => race.sliding > 20 && race.you.freshRate > 20 && race.sideOf(race.you) > -3,
