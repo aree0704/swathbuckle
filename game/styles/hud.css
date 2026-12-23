@@ -6,6 +6,9 @@
 .hud .place i { font-size: calc(var(--u) * 4.4); font-style: normal; color: var(--gold); }
 .hud .place span { display: block; font-size: calc(var(--u) * 3.3); margin-top: calc(var(--u) * 0.2); white-space: nowrap; }
 
+.hud.alone .place b { font-size: calc(var(--u) * 7); }
+.hud.alone .item-corner { display: none; }
+
 .hud .map-corner { position: absolute; right: var(--edge); top: calc(var(--u) * 1.4); width: calc(var(--u) * 16.5); }
 .minimap { width: 100%; display: block; filter: drop-shadow(0 0.2em 0.3em rgba(10, 20, 5, 0.5)); }
 

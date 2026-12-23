@@ -8,6 +8,8 @@ const FRESH = {
   best: {},
   cups: {},
   ghosts: {},
+  trials: {},
+  gapsFound: {},
   races: 0,
   wins: 0,
 };
@@ -36,7 +38,7 @@ export class SavedGame {
     if (place === 1) data.wins++;
     const old = data.best[fieldId] ?? {};
     const news = { time: !old.time || time < old.time, lap: !old.lap || bestLap < old.lap };
-    data.best[fieldId] = { time: news.time ? time : old.time, lap: news.lap ? bestLap : old.lap, place: Math.min(old.place ?? 9, place) };
+    data.best[fieldId] = { time: news.time ? time : old.time, lap: news.lap ? bestLap : old.lap, place: Math.min(old.place ?? 9, place ?? 9) };
     this.keep();
     return news;
   }
@@ -44,6 +46,28 @@ export class SavedGame {
   recordCup(cupId, place) {
     this.data.cups[cupId] = Math.min(this.data.cups[cupId] ?? 9, place);
     this.keep();
+  }
+
+  /** The best time trial of a field and the colour of the rosette it won, if any. */
+  recordTrial(fieldId, time, colour) {
+    const { trials } = this.data;
+    if (trials[fieldId] && trials[fieldId].time <= time) return;
+    trials[fieldId] = { time, colour };
+    this.keep();
+  }
+
+  /** Hidden gaps you have cut open yourself stay in your book for good. Returns the names that are new. */
+  recordGaps(fieldId, names) {
+    const book = (this.data.gapsFound[fieldId] ??= []);
+    const fresh = names.filter((name) => !book.includes(name));
+    book.push(...fresh);
+    if (fresh.length) this.keep();
+    return fresh;
+  }
+
+  /** How many rosettes hang in your barn, of any colour. */
+  get rosettes() {
+    return Object.values(this.data.trials).filter((t) => t.colour).length;
   }
 
   recordGhost(fieldId, ghost) {

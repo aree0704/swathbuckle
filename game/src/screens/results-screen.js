@@ -1,5 +1,6 @@
 // After the line: the order, the times, how much of the field each racer cut, and the gaps that were opened.
 import { ordinal } from '../hud/race-news.js';
+import { nextRosette, rosetteDrawing, rosetteFor } from '../progress/rosettes.js';
 import { button, clockText, showPage } from './page.js';
 
 /** The table itself, also used on the picture from above. */
@@ -13,8 +14,19 @@ export function gapLines(gaps) {
   return gaps.map((gap) => `<li class="${gap.yours ? 'yours' : ''}"><b>${gap.name}</b> ${gap.by ? `${gap.yours ? 'opened by you' : `opened by ${gap.by}`}, lap ${gap.lap}, driven ${gap.uses} ${gap.uses === 1 ? 'time' : 'times'}` : `still closed: ${gap.saves} m shorter for whoever cuts it`}</li>`).join('');
 }
 
+/** The rosette of a time trial and how far away the next one is. */
+function rosetteLine(report) {
+  const won = rosetteFor(report.time, report.par);
+  const next = nextRosette(report.time, report.par);
+  const name = (r) => r.colour[0].toUpperCase() + r.colour.slice(1);
+  const said = won ? `${name(won)} rosette` : 'No rosette yet';
+  const ahead = next ? `${name(next)} is ${clockText(next.time)}: find ${(report.time - next.time).toFixed(2)} s` : 'The best there is at the show';
+  return `<div class="prize">${rosetteDrawing(won)}<p><b>${said}</b><br>${ahead}</p></div>`;
+}
+
 export function showResults(report, acts, { news, table, last, sound }) {
-  const best = `${news.time ? '<mark>Best time</mark>' : ''}${news.lap ? '<mark>Best lap</mark>' : ''}`;
+  const found = news.gaps?.length ? '<mark>New gap found</mark>' : '';
+  const best = `${news.time ? '<mark>Best time</mark>' : ''}${news.lap ? '<mark>Best lap</mark>' : ''}${found}`;
   const heading = report.mode === 'trial' ? clockText(report.time) : `FINISH ${ordinal(report.place)}`;
   const buttons = table
     ? button('next', last ? 'See the cup' : 'Next field', { first: true })
@@ -22,7 +34,7 @@ export function showResults(report, acts, { news, table, last, sound }) {
   return showPage('results', `<div class="sheet wide">
     <h2>${heading}</h2>
     <p>${report.plan.name} · ${clockText(report.time)} · best lap ${clockText(report.bestLap)} · you cut ${(report.share * 100).toFixed(1)}% of it ${best}</p>
-    ${report.mode === 'trial' ? `<ol class="laps">${report.lapTimes.map((t) => `<li>${clockText(t)}</li>`).join('')}</ol>` : resultsTable(report.rows)}
+    ${report.mode === 'trial' ? `${rosetteLine(report)}<ol class="laps">${report.lapTimes.map((t, i) => `<li><span>Lap ${i + 1}</span>${clockText(t)}</li>`).join('')}</ol>` : resultsTable(report.rows)}
     <ul class="gaps">${gapLines(report.gaps)}</ul>
     <div class="row">${buttons}</div></div>`, acts, { sound });
 }

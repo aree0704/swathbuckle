@@ -8,6 +8,7 @@ import { LAST_NUMBER, fieldByNumber, todaysField } from '../fields/numbered-fiel
 import { Controls } from '../input/controls.js';
 import { PictureFinish } from '../lighting/picture-finish.js';
 import { MOWERS } from '../mowers/all-mowers.js';
+import { rosetteFor } from '../progress/rosettes.js';
 import { SavedGame } from '../progress/saved-game.js';
 import { Cup } from '../race/cup.js';
 import { showCups } from '../screens/choose-cup.js';
@@ -116,7 +117,7 @@ export class Game {
       daily: () => { const plan = todaysField(); this.pickMower(`Today: ${plan.name}`, (id) => this.race(plan, 'race', id)); },
       how: () => showHowToPlay({ back: () => this.showHome(), sound }),
       options: () => this.showOptions(() => this.showHome()),
-    }, { counts: COUNTS_LINE, sound });
+    }, { counts: COUNTS_LINE, rosettes: this.saved.rosettes, sound });
   }
 
   showOptions(back) {
@@ -126,7 +127,7 @@ export class Game {
   pickField(mode, title) {
     const { sound } = this;
     const go = (plan) => this.pickMower(plan.name, (id) => this.race(plan, mode, id));
-    showFields({ fields: FIELDS, best: this.saved.data.best, title, onPick: go, lastNumber: LAST_NUMBER, onNumber: (n) => go(fieldByNumber(n)), back: () => this.showHome(), sound });
+    showFields({ fields: FIELDS, saved: this.saved.data, mode, title, onPick: go, lastNumber: LAST_NUMBER, onNumber: (n) => go(fieldByNumber(n)), back: () => this.showHome(), sound });
   }
 
   pickCup() {
@@ -159,8 +160,14 @@ export class Game {
   finishRace(report) {
     const { saved, sound, cup } = this;
     this.controls.driving = false;
-    const news = saved.recordRace(report.plan.id, report.time, report.bestLap, report.place);
-    if (report.mode === 'trial') saved.recordGhost(report.plan.id, report.ghost);
+    // A run alone has no place, and its times are kept apart from those of a race.
+    const alone = report.mode === 'trial';
+    const news = saved.recordRace(alone ? `${report.plan.id}/alone` : report.plan.id, report.time, report.bestLap, alone ? null : report.place);
+    news.gaps = saved.recordGaps(report.plan.id, report.gaps.filter((g) => g.yours).map((g) => g.name));
+    if (alone) {
+      saved.recordTrial(report.plan.id, report.time, rosetteFor(report.time, report.par)?.colour ?? null);
+      saved.recordGhost(report.plan.id, report.ghost);
+    }
     const again = () => this.race(this.last.plan, this.last.mode, this.last.mowerId);
     const next = () => this.scoreCup(report);
     showResults(report, { again, next, home: () => this.goHome() }, { news, table: Boolean(cup), last: cup?.last, sound });

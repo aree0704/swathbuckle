@@ -11,12 +11,14 @@ import { RaceHud } from '../hud/race-hud.js';
 import { RaceNews } from '../hud/race-news.js';
 import { makeYourDriver } from '../input/your-driver.js';
 import { MOWERS, mowerById } from '../mowers/all-mowers.js';
+import { ROSETTES, parTime } from '../progress/rosettes.js';
 import { drawBetween, rememberPlaces } from '../race/between-steps.js';
 import { GhostRecorder, mowGhostSwath } from '../race/ghost.js';
 import { GhostView } from '../race/ghost-view.js';
 import { RaceView } from '../race/race-view.js';
 import { Race, STEP } from '../race/race.js';
 import { makeRivalDriver } from '../rivals/rival-driver.js';
+import { clockText } from '../screens/page.js';
 
 const YOUR_GRID_PLACE = 5;
 const RESULTS_AFTER = 3.6;
@@ -48,7 +50,8 @@ export class RaceSession {
     if (mode === 'trial') {
       this.recorder = new GhostRecorder(mowerId);
       if (ghost) this.ghostView = new GhostView(ghost, mowerById(ghost.mower), this.view.scene, this.field.land);
-      this.hud.messages.say(ghost ? 'Your last run is still cut' : 'Cut a road for your next run', '#c9f27a', 3);
+      const red = clockText(parTime(plan, this.field.length) * ROSETTES[0].within);
+      this.hud.messages.say(ghost ? `Still cut. Red rosette: ${red}` : 'Cut a road for your next run', '#c9f27a', 4);
     }
   }
 
@@ -169,7 +172,7 @@ export class RaceSession {
       order: race.order.map((k) => k.mower.id),
       rows: race.order.map((k) => ({ id: k.mower.id, name: k.mower.name, number: k.number, colour: k.mower.colour, time: k.finished ? k.time : null, share: race.cutMap.shareCutBy(k.number), you: k === you })),
       gaps: race.gapBook.map((page) => ({ name: page.gap.name, saves: page.gap.saves, by: page.openedBy?.mower.name ?? null, yours: page.openedBy === you, lap: page.openedLap, uses: page.uses })),
-      spins: you.spins, share: race.cutMap.shareCutBy(you.number), length: field.length,
+      par: parTime(this.plan, field.length), spins: you.spins, share: race.cutMap.shareCutBy(you.number), length: field.length,
       ghost: this.recorder?.finish(you.time, race.laps),
     };
   }

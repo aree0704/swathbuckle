@@ -5,6 +5,8 @@ import { CutMinimap } from './cut-minimap.js';
 import { ItemSlot } from './item-slot.js';
 import { MessageLine } from './message-line.js';
 
+const tenths = (seconds) => `${Math.floor(seconds / 60)}:${(Math.floor((seconds % 60) * 10) / 10).toFixed(1).padStart(4, '0')}`;
+
 export class RaceHud {
   constructor(root) {
     this.root = root;
@@ -48,8 +50,11 @@ export class RaceHud {
   }
 
   update(race, you, dt) {
-    this.write(this.place, String(you.place));
-    this.write(this.runners, `/${race.karts.length}`);
+    // Alone against the clock there is no place to show and no crate to open: the clock takes that corner.
+    const alone = race.karts.length === 1;
+    this.root.classList.toggle('alone', alone);
+    this.write(this.place, alone ? tenths(you.finished ? you.time : Math.max(0, race.clock)) : String(you.place));
+    this.write(this.runners, alone ? '' : `/${race.karts.length}`);
     this.write(this.lap, `LAP ${Math.min(you.lap, race.laps)}/${race.laps}`);
     this.write(this.speed, String(Math.round(Math.max(0, you.speed) / KMH)));
     const ground = you.kartInAir ? '' : you.wet > 0 ? 'WET' : you.tall > 0.45 ? 'TALL GRASS' : you.passes >= 2.5 ? 'ROLLED ROAD' : 'CUT ROAD';

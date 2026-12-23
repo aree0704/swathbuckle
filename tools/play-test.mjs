@@ -145,7 +145,14 @@ const PARTS = {
       await runRace();
       say(`run ${run} time:`, await heading());
       await look('trial');
+      say('prize:', await page.evaluate("document.querySelector('.prize').innerText.replace(/\\n+/g, ' · ')"));
     }
+    await click('home');
+    await settle();
+    say('title says:', await page.evaluate("document.querySelector('[data-do=trial] small').textContent"));
+    await click('trial');
+    say('card says:', await page.evaluate("document.querySelector('[data-with=long-acre] em').textContent"));
+    await look('trial-fields');
   },
   async cup() {
     await click('cup');
