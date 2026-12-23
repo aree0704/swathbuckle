@@ -123,7 +123,7 @@ export const SCENES = {
     duck: false,
     focus: () => DRAWING_FOCUS,
     dress({ race, you, view, hud, camera, query }) {
-      new DrawingView(view, race, you, viewFromAbove(race.field, camera.aspect), tuned(query, { tint: 0.8, board: 0.07, relief: 1.6 }));
+      new DrawingView(view, race, you, viewFromAbove(race.field, camera.aspect), tuned(query, { tint: 0.8, board: 0.07, relief: 2.2 }));
       hud.root.classList.add('off');
       showDrawing(race, you);
     },

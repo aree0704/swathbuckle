@@ -6,13 +6,15 @@ import { LaneTags } from '../scenery/lane-tags.js';
 
 const COURSE_SPAN = 185;
 const CLEAR_AIR = 0.25;
-const EVENING = new THREE.Vector3(-0.5, 0.5, 0.66).normalize();
+const EVENING = new THREE.Vector3(-0.6, 0.4, 0.58).normalize();
+// Flat ground takes less of a low sun; what it does take is warmer.
+const LOW_LIGHT = new THREE.Vector3(1.42, 1.24, 0.98);
 
 /** The middle of the course, for the shadows: the whole field has to lie inside their reach. */
 export const DRAWING_FOCUS = { x: 0, y: 14, z: -10 };
 
 export class DrawingView {
-  constructor(raceView, race, you, from, { tint = 0.8, board = 0.07, relief = 1.6 } = {}) {
+  constructor(raceView, race, you, from, { tint = 0.8, board = 0.07, relief = 2.2 } = {}) {
     this.view = raceView.view;
     this.scene = raceView.scene;
     const { shared, lamp } = this.view;
@@ -20,6 +22,8 @@ export class DrawingView {
     lamp.setSpan(COURSE_SPAN);
     // The race is over and evening comes: a low sun from the side, and crop tall enough to be seen from a kite.
     shared.uSunDir.value.copy(EVENING);
+    this.before.light = shared.uSunColor.value.clone();
+    shared.uSunColor.value.multiply(LOW_LIGHT);
     shared.uCropHeight.value *= relief;
     shared.uOwnerTint.value = tint;
     shared.uHazeDensity.value *= CLEAR_AIR;
@@ -32,6 +36,7 @@ export class DrawingView {
     const { shared, lamp } = this.view;
     lamp.setSpan(this.before.span);
     shared.uSunDir.value.copy(this.before.sun);
+    shared.uSunColor.value.copy(this.before.light);
     shared.uCropHeight.value = this.before.crop;
     shared.uOwnerTint.value = this.before.tint;
     shared.uHazeDensity.value = this.before.haze;

@@ -91,21 +91,60 @@ vec3 pastureAt(vec2 xz, float away) {
   return c * (0.8 + 0.36 * mix(fine, 0.5, smoothstep(40.0, 160.0, away)));
 }
 
-// Farms beyond the wall: cells of crop, plough and pasture with dark hedges between them.
-vec3 farmsAt(vec2 xz, float away) {
+// Hay raked into rows and not yet baled: x is how high the row is here (0 to 1), y how much of the sun it takes from
+// the grass beside it, z which way its side leans. Only the drier half of the pasture has been cut.
+vec3 windrowAt(vec2 xz) {
+  float cutHay = smoothstep(0.42, 0.52, fbm(xz * 0.014 + 5.0));
+  if (cutHay <= 0.0) return vec3(0.0);
+  vec2 across = vec2(0.949, 0.315);
+  float row = (dot(xz, across) + (valueNoise(xz * 0.03) - 0.5) * 5.0) / 10.5;
+  float off = (fract(row) - 0.5) * 10.5 + (valueNoise(xz * 0.9) - 0.5) * 0.7;
+  float broken = cutHay * smoothstep(0.16, 0.3, valueNoise(xz * vec2(0.11, 0.17) + 60.0));
+  float toSun = dot(normalize(uSunDir.xz), across);
+  float reach = 0.8 + 0.7 * length(uSunDir.xz) / max(uSunDir.y, 0.15);
+  float behind = -off * sign(toSun);
+  float shade = smoothstep(0.2, 0.8, behind) * (1.0 - smoothstep(reach * abs(toSun), reach * abs(toSun) + 0.7, behind));
+  return vec3(1.0 - smoothstep(0.55, 1.05, abs(off)), shade, clamp(off, -1.0, 1.0)) * vec3(broken, broken, 1.0);
+}
+
+// Metres to the nearest farm border, and which farm this is.
+vec3 farmAt(vec2 xz) {
   vec2 warped = xz + vec2(valueNoise(xz * 0.006), valueNoise(xz * 0.006 + 40.0)) * 70.0;
   vec2 cell = warped / vec2(118.0, 92.0);
   vec2 id = floor(cell);
   vec2 f = fract(cell);
-  if (hash21(id + 3.0) > 0.55) { f.x = fract(f.x * 2.0); id += vec2(0.37, 0.0) * step(0.5, fract(cell.x)); }
+  float wide = 118.0;
+  if (hash21(id + 3.0) > 0.55) { f.x = fract(f.x * 2.0); wide = 59.0; id += vec2(0.37, 0.0) * step(0.5, fract(cell.x)); }
+  return vec3(min(min(f.x, 1.0 - f.x) * wide, min(f.y, 1.0 - f.y) * 92.0), id);
+}
+
+// Farms beyond the wall: cells of crop, plough and pasture with dark hedges between them.
+vec3 farmsAt(vec2 xz, float away) {
+  vec3 farm = farmAt(xz);
+  vec2 id = farm.yz;
   float pick = hash21(id * 1.7 + 11.0) * 6.0;
   vec3 c = uFarms[int(pick)];
   float turn = hash21(id + 70.0) * 3.14;
-  float row = sin(dot(xz, vec2(cos(turn), sin(turn))) * 1.1);
-  c *= 0.93 + 0.1 * row * (1.0 - smoothstep(200.0, 700.0, away));
+  vec2 drill = vec2(cos(turn), sin(turn));
+  float along = dot(xz, drill);
+  float fades = 1.0 - smoothstep(260.0, 700.0, away);
+  // Each farm at another point of its year: drilled rows, hay in swaths, or a standing crop with the wind in it.
+  float kind = fract(pick * 5.3);
+  float rows = sin(along * (kind < 0.4 ? 1.1 : 0.62) + valueNoise(xz * 0.05) * 1.5);
+  c *= 0.93 + (kind < 0.4 ? 0.13 : 0.2 * smoothstep(-0.2, 0.9, rows) - 0.1) * fades * (kind < 0.4 ? rows : 1.0);
+  c *= 1.0 + 0.34 * (valueNoise(xz * vec2(0.55, 0.4)) - 0.5) * (1.0 - smoothstep(180.0, 420.0, away));
+  // The sprayer's wheels, two and two.
+  float tram = abs(abs(fract(along / 24.0) - 0.5) * 24.0 - 0.95);
+  c *= 1.0 - 0.3 * (1.0 - smoothstep(0.25, 0.75, tram)) * step(0.4, kind) * fades;
   c *= 0.85 + 0.3 * fbm(xz * 0.03);
-  float border = min(min(f.x, 1.0 - f.x) * 100.0, min(f.y, 1.0 - f.y) * 92.0);
-  float hedge = 1.0 - smoothstep(1.3, 3.4, border + (valueNoise(xz * 0.4) - 0.5) * 2.4);
+  float rough = (valueNoise(xz * 0.4) - 0.5) * 2.4;
+  float hedge = 1.0 - smoothstep(1.3, 3.4, farm.x + rough);
+  // A hedge three metres high lays its shadow over the field on the far side of it from the sun.
+  float reach = min(3.0 * length(uSunDir.xz) / max(uSunDir.y, 0.15), 11.0);
+  vec2 sunward = normalize(uSunDir.xz) * reach;
+  float shade = 0.0;
+  for (int i = 1; i <= 3; i++) shade = max(shade, 1.0 - smoothstep(1.4, 2.8, farmAt(xz + sunward * float(i) / 3.0).x + rough * 0.6));
+  c *= mix(vec3(1.0), vec3(0.4, 0.47, 0.56), shade * (1.0 - hedge));
   return mix(c, vec3(0.022, 0.05, 0.014), hedge * 0.9);
 }
 
@@ -189,6 +228,10 @@ void main() {
     float rut = smoothstep(0.9, 0.2, edge);
     color = mix(color, uPastureDry * 0.6, rut * 0.45);
     shadow = sunOverCrop(xz, 0.05);
+    vec3 hay = windrowAt(xz) * smoothstep(1.5, 4.0, edge);
+    color = mix(color, vec3(0.5, 0.36, 0.13) * (0.7 + 0.6 * valueNoise(xz * vec2(5.0, 7.0))), hay.x * 0.85);
+    n = normalize(n + vec3(0.949, 0.0, 0.315) * hay.z * hay.x * 0.8);
+    shadow *= 1.0 - 0.75 * hay.y * (1.0 - hay.x);
   }
   float join = smoothstep(156.0, 160.0, max(abs(xz.x), abs(xz.y)));
   if (join > 0.0) color = mix(color, farmsAt(xz, away), join);
