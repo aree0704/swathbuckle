@@ -1,5 +1,6 @@
 // Puts a machine together and moves its parts: wheels, tie rods, blades, bag, springs and driver.
 import * as THREE from 'three';
+import { softShadow } from '../lighting/soft-shadow.js';
 import { clamp, ease } from '../maths/scalars.js';
 import { makeDriver, reachFor } from './parts/driver.js';
 import { makePennant } from './parts/fittings.js';
@@ -35,6 +36,17 @@ export class MowerModel {
     this.pennant = makePennant(mower.colour, kit.pennantHeight ?? 1.2);
     this.pennant.position.set(...kit.pennantAt);
     this.sprung.add(this.pennant);
+    // One patch under the machine and a darker one where each wheel stands.
+    this.patches = new THREE.Group();
+    const under = softShadow(2, 3, 0.5);
+    under.position.y = 0.035;
+    this.patches.add(under);
+    for (const { at: [x, , z], radius } of this.wheels) {
+      const patch = softShadow(radius * 1.5, radius * 2.3, 0.7);
+      patch.position.set(x, 0.045, z);
+      this.patches.add(patch);
+    }
+    this.root.add(this.patches);
     this.lean = 0;
     this.pitch = 0;
     this.spin = 0;

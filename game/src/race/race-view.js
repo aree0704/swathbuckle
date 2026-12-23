@@ -85,8 +85,9 @@ export class RaceView {
     const casts = away < 58;
     if (model.casts !== casts) {
       model.casts = casts;
-      root.traverse((part) => { if (part.isMesh) part.castShadow = casts; });
+      root.traverse((part) => { if (part.isMesh && part.parent !== model.patches) part.castShadow = casts; });
     }
+    model.patches.visible = kart.grounded && casts;
     const cheer = kart.finished ? clamp((this.race.clock - kart.time) * 7, 0, 1) : 0;
     model.pose({
       steer: kart.drift.side ? kart.steer * 0.4 - kart.drift.side * 0.5 : kart.steer, speed: kart.speed, side: kart.drift.side, fill: kart.bag, time: this.time + i * 3.7,

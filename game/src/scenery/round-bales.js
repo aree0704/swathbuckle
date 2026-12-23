@@ -1,5 +1,6 @@
 // Round bales left lying in rows on the pasture inside the course: they give the land a scale and long shadows.
 import * as THREE from 'three';
+import { softShadows } from '../lighting/soft-shadow.js';
 import { makeRandom } from '../maths/random.js';
 
 const RADIUS = 0.82;
@@ -26,7 +27,11 @@ export function layRoundBales(field) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
-  return mesh;
+  const { land } = field;
+  const patches = softShadows(spots.map(([x, z, turn, size]) => ({ x, z, y: land.heightAt(x, z), turn, size, slope: land.slopeAt(x, z, 0.9) })), 2.2, 2.6, 0.72);
+  const group = new THREE.Group();
+  group.add(mesh, patches);
+  return group;
 }
 
 // Along the rows the baler drove, wherever there is open grass.
@@ -57,13 +62,14 @@ function baleGeometry() {
   const color = [];
   const index = [];
   const around = 18;
-  const straw = new THREE.Color('#d8a844');
-  const deep = new THREE.Color('#8f6420');
+  const straw = new THREE.Color('#cdb26c');
+  const deep = new THREE.Color('#6e5426');
   const shade = new THREE.Color();
   const put = (x, y, z, nx, ny, nz, light) => {
     position.push(x, y, z);
     normal.push(nx, ny, nz);
-    shade.copy(deep).lerp(straw, light);
+    // Dark and damp where it lies in the grass, bleached along the top.
+    shade.copy(deep).lerp(straw, light * (0.72 + 0.28 * (y / RADIUS))).multiplyScalar(0.42 + 0.5 * THREE.MathUtils.smoothstep(y / RADIUS, -1, 0.7));
     color.push(shade.r, shade.g, shade.b);
     return position.length / 3 - 1;
   };
@@ -78,11 +84,11 @@ function baleGeometry() {
     index.push(p, p + around + 1, p + 1, p + 1, p + around + 1, p + around + 2);
   }
   for (const side of [-1, 1]) {
-    const rings = [0.95, 0.72, 0.5, 0.28, 0];
+    const rings = [0.95, 0.86, 0.76, 0.66, 0.55, 0.44, 0.32, 0.2, 0];
     const first = position.length / 3;
     rings.forEach((part, ring) => { for (let i = 0; i <= around; i++) {
       const a = (i / around) * Math.PI * 2;
-      put(side * WIDTH * (0.5 + (ring % 2) * 0.012), Math.cos(a) * RADIUS * part, Math.sin(a) * RADIUS * part, side, 0, 0, ring % 2 ? 0.45 : 0.85);
+      put(side * WIDTH * (0.5 + (ring % 2) * 0.012), Math.cos(a) * RADIUS * part, Math.sin(a) * RADIUS * part, side, 0, 0, ring % 2 ? 0.12 : 0.7);
     } });
     for (let ring = 0; ring < rings.length - 1; ring++) for (let i = 0; i < around; i++) {
       const p = first + ring * (around + 1) + i;

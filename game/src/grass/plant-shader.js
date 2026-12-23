@@ -73,7 +73,11 @@ void main() {
   float up = part.x;
   bool head = part.z > 0.5;
 #ifdef ON_COURSE
-  float stubble = clamp((0.075 + 0.05 * seed) / uPlantHeight, 0.0, 0.2);
+  // The crop was sown in rows. After the first cut the stalks still stand in them, stiff and pale;
+  // every further pass rolls them flatter, until the lane is a lawn.
+  float sown = 1.0 - smoothstep(0.28, 0.6, abs(fract(dot(xz, vec2(0.83, 0.56)) / 0.42) - 0.5) * 2.0);
+  float stalks = sown * (1.0 - 0.75 * smoothstep(1.5, 4.5, cutHere.b * 255.0)) * step(0.5, cutHere.b * 255.0);
+  float stubble = clamp((0.06 + 0.045 * seed + 0.12 * stalks) / uPlantHeight, 0.0, 0.26);
   float yScale = mix(stubble, 1.0, tall);
   float gone = head && h < 0.45 ? 0.0 : 1.0;
   #ifdef FLOWER
@@ -82,6 +86,7 @@ void main() {
 #else
   float yScale = tall;
   float gone = 1.0;
+  float stalks = 0.0;
 #endif
   float turn = seed * 43.7;
   mat2 spin = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
@@ -130,6 +135,7 @@ void main() {
   int who = int(cutHere.g * 255.0 + 0.5);
   if (who > 0 && who < 9) lawn = mix(lawn, uOwnerColor[who] * (0.35 + dot(lawn, vec3(0.4))), uOwnerTint * 0.4);
   lawn *= 0.72 + 0.5 * up;
+  lawn = mix(lawn, mix(uMid, uTip, 0.6) * (0.6 + 0.62 * up), stalks * 0.62);
   #ifndef FLOWER
   stem = mix(lawn, stem, smoothstep(0.08, 0.5, tall));
   #endif

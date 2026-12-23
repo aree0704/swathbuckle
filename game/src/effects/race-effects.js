@@ -24,7 +24,7 @@ export class RaceEffects {
     this.random = makeRandom(4242);
     const sun = view.shared.uSunColor.value.clone().multiplyScalar(0.62);
     const sky = view.shared.uSkyLight.value.clone().multiplyScalar(0.8);
-    this.leaves = new LeafCloud(9500, view.day.direction, sun, sky);
+    this.leaves = new LeafCloud(14000, view.day.direction, sun, sky);
     this.puffs = new PuffCloud(900);
     this.jet = new ClippingsJet(this.leaves, crop, this.random);
     this.air = new AirLife(this.random);
@@ -53,7 +53,7 @@ export class RaceEffects {
       const [bx, by, bz] = model.kit.bag.at;
       const p = model.root.localToWorld(new THREE.Vector3(bx + (random() - 0.5) * 0.6, by - 0.05, bz - 0.5));
       const back = 0.42 + random() * 0.2;
-      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 3, vy: 1.2 + random() * 3.2, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.42, life: 0.4 + random() * 0.55 });
+      this.puffs.puff({ x: p.x, y: p.y, z: p.z, vx: kart.vx * back + (random() - 0.5) * 3, vy: 1.4 + random() * 5.6, vz: kart.vz * back + (random() - 0.5) * 3, size: 0.28 + random() * 0.25, grow: 2.1, colour: random() < 0.3 ? CHAFF : JUICE, alpha: 0.32, life: 0.4 + random() * 0.55 });
     }
     // Fine green dust hangs in the fan and gives it body.
     if (kart.freshRate > 4 && random() < dt * 46 * thin) {

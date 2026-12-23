@@ -79,7 +79,7 @@ export const DIRECTIONS = {
     field: 'long-acre',
     you: 'nell',
     grid: ['quick', 'reel', 'nell', 'duke', 'unit', 'lady', 'puffin', 'damson'],
-    marks: { quick: [-4.2, 1.7], duke: [-14, -0.6], reel: [-21, 4], lady: [-29, -1.5], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
+    marks: { quick: [-4.1, 0.9], duke: [-14, 1.4], reel: [-20, 0.4], lady: [-29, -1.5], unit: [-40, -3], damson: [-48, 3], puffin: [-56, -1] },
     cue(kart, race) {
       const left = metresTo(race, 3, 3);
       if (left > 330) return null;

@@ -68,16 +68,16 @@ export class ClippingsJet {
   burst(kart, model, dt, thin) {
     const { random } = this;
     const [bx, by, bz] = model.kit.bag.at;
-    const count = Math.round(7600 * dt * thin + random());
+    const count = Math.round(12000 * dt * thin + random());
     for (let i = 0; i < count; i++) {
       at.set(bx + (random() - 0.5) * 0.8, by - random() * 0.3, bz - 0.3);
       model.root.localToWorld(at);
       // A hard core low behind the bag, and a crest that is flung up and opens like a cock's tail.
-      const crest = random() ** 1.9;
-      way.set((random() - 0.5) * (0.35 + crest * 1.7), 0.16 + crest * 1.05 + random() * 0.1, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
+      const crest = random() ** 1.25;
+      way.set((random() - 0.5) * (0.3 + crest * 1.5), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
-        size: 0.07 + random() ** 3 * 0.2, slim: 0.3 + random() * 0.12, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
+        size: 0.1 + random() ** 3 * 0.18, slim: 0.17 + random() * 0.1, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
       });
     }
   }

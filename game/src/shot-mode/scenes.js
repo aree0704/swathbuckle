@@ -37,19 +37,19 @@ function driveBehind(camera, race) {
 export const SCENES = {
   cover: {
     frame(camera, race, query) {
-      standFree(camera, race, tuned(query, { head: 217, back: 4.5, right: -0.4, up: 3.1, ahead: 20, aside: -5.4, high: 0.6, fov: 62 }));
+      standFree(camera, race, tuned(query, { head: 217, back: 4.6, right: -0.4, up: 3, ahead: 20, aside: -5.4, high: -1.3, fov: 61 }));
     },
     duck: false,
-    rush: () => 0.12,
+    rush: () => 0.08,
     dress({ race, view, hud, field, camera, query }) {
       const tags = new LaneTags();
       const [cut] = field.gaps;
-      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 20, tagOff: -3.7, tagHigh: 1.1, tint: 0.5 });
+      const { tagAt, tagOff, tagHigh, tint } = tuned(query, { tagAt: 20, tagOff: -3, tagHigh: 0.9, tint: 0.5 });
       // Beside your cut, a few metres before it comes out: which lap it is from and what it saved you.
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
       const opened = race.gapBook[0];
-      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: 1.5 });
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `MY ROAD · SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: 1.95 });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
@@ -70,7 +70,7 @@ export const SCENES = {
 
   finish: {
     frame(camera, race, query) {
-      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -2.6, right: -5.1, up: 1.3, ahead: -2.9, aside: -0.1, high: 1.6, fov: 55 }));
+      standBeside(camera, race.you, race.field.land, courseHeading(race, race.you), tuned(query, { back: -2.6, right: -4.4, up: 1.5, ahead: -3.4, aside: 0.4, high: 1.2, fov: 58 }));
     },
     duck: false,
     dress({ race, you, hud }) {
