@@ -9,8 +9,35 @@ float dustNoise(vec3 x) {
     mix(mix(dustHash(i + vec3(0,0,1)), dustHash(i + vec3(1,0,1)), f.x), mix(dustHash(i + vec3(0,1,1)), dustHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
+// What years in the grass do to paint. How sharply the surface bends tells an edge from a panel: edges are rubbed to
+// primer and metal, whatever looks down is in shade, and the light of the sky runs along every outline.
+const WORN_GLSL = /* glsl */ `
+  float bend = length(fwidth(normal)) / max(length(fwidth(vViewPosition)), 1e-5);
+  float seen = 1.0 - smoothstep(0.006, 0.03, length(fwidth(vViewPosition)));
+  // Chips come in clusters, and a bent edge loses its paint long before a flat panel does.
+  float edge = smoothstep(1.6, 5.0, bend);
+  float chips = dustNoise(vOwn * 11.0) * 0.55 + dustNoise(vOwn * 43.0) * 0.45;
+  float low = smoothstep(0.75, 0.3, vOwn.y);
+  float rub = smoothstep(0.84 - edge * 0.34 - low * 0.1, 0.88 - edge * 0.27 - low * 0.1, chips) * seen;
+  float scratch = smoothstep(0.955, 0.99, dustNoise(vOwn * vec3(9.0, 60.0, 6.0) + 7.0)) * seen;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.22 + vec3(0.055, 0.05, 0.045), min(1.0, rub * 0.85 + scratch * 0.3));
+  vec3 upward = (vec4(normal, 0.0) * viewMatrix).xyz;
+  diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.75, 0.35, upward.y)) * mix(0.62, 0.94, smoothstep(0.1, 0.85, vOwn.y));
+  roughnessFactor = min(1.0, roughnessFactor + rub * 0.35);`;
+const RIM_GLSL = /* glsl */ `
+  float grazing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
+  float outline = pow(grazing, 3.2);
+  // The lacquer mirrors the day: sky with clouds above, a ragged line of ripe crop below, both sharp where it is clean.
+  vec3 mirrored = (vec4(reflect(-normalize(vViewPosition), normal), 0.0) * viewMatrix).xyz;
+  float clouds = smoothstep(0.42, 0.66, dustNoise(mirrored * vec3(4.0, 9.0, 4.0) + 3.0) * 0.7 + dustNoise(mirrored * 17.0) * 0.3);
+  float overCrop = smoothstep(0.0, 0.05, mirrored.y - 0.1 - 0.07 * dustNoise(vec3(mirrored.xz * 24.0, 1.0)));
+  vec3 day = mix(vec3(0.16, 0.11, 0.03), mix(vec3(0.34, 0.52, 0.86), vec3(1.0, 0.97, 0.9), clouds), overCrop);
+  float shine = (0.025 + 0.6 * pow(grazing, 5.0)) * (1.0 - min(1.0, dustLow * 1.3 + rub));
+  outgoingLight = mix(outgoingLight, day, shine) + vec3(1.0, 0.95, 0.85) * clouds * clouds * overCrop * shine * 0.9;
+  outgoingLight += (diffuseColor.rgb * 0.8 + 0.04) * vec3(1.0, 0.93, 0.76) * outline * smoothstep(-0.25, 0.6, upward.y) * 0.7;`;
+
 /** Adds grass dust near the ground and fine wear to a standard material, in the mower's own space. */
-export function weather(material, { dust = 0.6, top = 0.62, wear = 0.12 } = {}) {
+export function weather(material, { dust = 0.6, top = 0.62, wear = 0.12, worn = false } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOwn;')
@@ -24,8 +51,11 @@ export function weather(material, { dust = 0.6, top = 0.62, wear = 0.12 } = {}) 
         diffuseColor.rgb *= 0.94 + 0.1 * dustNoise(vOwn * 4.0);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + (dustNoise(vOwn * 22.0) - 0.4) * ${wear.toFixed(2)} + dustLow * 0.5, 0.04, 1.0);`);
+    if (worn) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${WORN_GLSL}`)
+      .replace('#include <opaque_fragment>', `${RIM_GLSL}\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `weather-${dust}-${top}-${wear}`;
+  material.customProgramCacheKey = () => `weather-${dust}-${top}-${wear}-${worn}`;
   return material;
 }
 
@@ -35,7 +65,7 @@ function once(name, make) {
 }
 
 function paint(colour) {
-  return weather(new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.42, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.07 }), { dust: 0.62, top: 0.55 });
+  return weather(new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.5, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.035 }), { dust: 0.72, top: 0.58, worn: true });
 }
 
 export function makeMaterials(paints) {
