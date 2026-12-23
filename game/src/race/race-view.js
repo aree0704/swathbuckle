@@ -12,6 +12,7 @@ import { placeLandmark } from '../scenery/landmarks/all-landmarks.js';
 import { GapPosts } from '../scenery/gap-posts.js';
 import { layRoundBales } from '../scenery/round-bales.js';
 import { SeedCrates } from '../scenery/seed-crates.js';
+import { speedBoard } from '../scenery/speed-board.js';
 import { plantTrees } from '../scenery/trees.js';
 import { clamp } from '../maths/scalars.js';
 
@@ -33,7 +34,7 @@ export class RaceView {
     this.trees = plantTrees(field, field.plan.seed ?? 1);
     scene.add(this.edge.group, this.arch.group, this.crates.group, this.trees, layRoundBales(field));
     this.gapPosts = new GapPosts(field);
-    scene.add(this.gapPosts.group);
+    scene.add(this.gapPosts.group, speedBoard(field));
     if (this.landmark) scene.add(this.landmark);
     for (const mesh of startBunting(field)) scene.add(mesh);
     this.effects = new RaceEffects(this.view, field.crop);

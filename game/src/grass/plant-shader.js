@@ -20,10 +20,11 @@ uniform vec2 uFade;
 uniform vec4 uCarpet[8];
 uniform vec3 uCarpetColor[8];
 uniform float uCarpetPick;
-varying vec3 vColor;
-varying vec3 vGlow;
-varying vec3 vWorld;
-varying float vSun;
+// Centroid, because stubble is often thinner than a pixel: colours read outside such a sliver come out as black specks.
+centroid varying vec3 vColor;
+centroid varying vec3 vGlow;
+centroid varying vec3 vWorld;
+centroid varying float vSun;
 
 void main() {
   vec2 xz = modelMatrix[3].xz + spot.xy;
@@ -170,10 +171,10 @@ export const PLANT_FRAGMENT = /* glsl */ `
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 ${CROP_UNIFORMS_GLSL}
-varying vec3 vColor;
-varying vec3 vGlow;
-varying vec3 vWorld;
-varying float vSun;
+centroid varying vec3 vColor;
+centroid varying vec3 vGlow;
+centroid varying vec3 vWorld;
+centroid varying float vSun;
 
 void main() {
   vec3 color = vColor + vGlow * vSun * getShadowMask();
