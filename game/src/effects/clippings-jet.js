@@ -77,7 +77,7 @@ export class ClippingsJet {
       way.set((random() - 0.5) * (0.3 + crest * 2.7), 0.16 + crest * 1.75 + random() * 0.12, -1).transformDirection(model.root.matrixWorld).multiplyScalar(6 + random() * 8 - crest);
       this.leaves.throw({
         x: at.x, y: at.y, z: at.z, vx: way.x + kart.vx * 0.82, vy: way.y + 0.9, vz: way.z + kart.vz * 0.82,
-        size: 0.1 + random() ** 3 * 0.18, slim: 0.17 + random() * 0.1, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
+        size: 0.13 + random() ** 3 * 0.24, slim: 0.2 + random() * 0.12, colour: this.juicy[Math.floor(random() * this.juicy.length)], life: 0.45 + random() * 0.65, drag: 1.7, floor: kart.y + 0.04,
       });
     }
   }

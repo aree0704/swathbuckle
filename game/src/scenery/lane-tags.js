@@ -8,7 +8,7 @@ export class LaneTags {
     this.tags = [];
   }
 
-  /** tag: {x, y, z, title, line, colour, high, scale}. */
+  /** tag: {x, y, z, title, line, colour, high, scale, shadow}. */
   stand(tag) {
     const post = fieldBench();
     const high = tag.high ?? 2.4;
@@ -16,6 +16,8 @@ export class LaneTags {
     const root = post.weld();
     const board = tagBoard(tag);
     board.position.y = high + 0.34;
+    // Across a narrow lane the shadow of a board is only a dark smear.
+    if (tag.shadow === false) board.castShadow = false;
     root.add(board);
     root.position.set(tag.x, tag.y, tag.z);
     root.scale.setScalar(tag.scale ?? 1);

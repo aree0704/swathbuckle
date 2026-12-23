@@ -49,7 +49,7 @@ export const SCENES = {
       const i = cut.path.count - 1 - Math.round(tagAt);
       const at = { x: cut.path.x[i] - cut.path.dz[i] * tagOff, z: cut.path.z[i] + cut.path.dx[i] * tagOff };
       const opened = race.gapBook[0];
-      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize });
+      if (opened.openedBy === race.you) tags.stand({ ...at, y: field.land.heightAt(at.x, at.z), title: `CUT ON LAP ${opened.openedLap}`, line: `SAVES ${cut.saves} M`, colour: race.you.mower.colour, high: tagHigh, scale: tagSize, shadow: false });
       view.view.shared.uOwnerTint.value = tint;
       tags.face(camera);
       view.scene.add(tags.group);
